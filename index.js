@@ -252,14 +252,6 @@ client.once(Events.ClientReady, async () => {
     // Goal) — slow refresh ticker; joins/leaves schedule a debounced refresh.
     require('./systems/discord/liveCounters').startLiveCounters(client);
 
-    // Netquel leaderboard tracker: the site's daily/weekly/all-time tables
-    // reload once a day (NETQUEL_SITE_REFRESH_SECONDS) on a resident warm
-    // browser — they are history, not live data — and the in-game per-server
-    // sweep runs back-to-back (NETQUEL_REFRESH_MINUTES adds a gap if set),
-    // publishing the board message as soon as it lands and pinging the Owner
-    // role when a tracked enemy appears.
-    require('./systems/netquel/netquelService').startNetquelTracker(client);
-
     // Casino self-heal: any blackjack session left 'active' by a restart or
     // crash would permanently block that player from opening a new table
     // ("You already have an active Blackjack table"). Close them on boot.
@@ -733,10 +725,6 @@ client.on(Events.InteractionCreate, async interaction => {
         // /bounty is a player-facing command — its boards and pools move every
         // day, so it must never fill the admin log channel.
         , 'bounty'
-        // Netquel staff tooling: these are used on a schedule while watching
-        // boards, and logging them drowns the audit channel.
-        , 'reload', 'netquel-leaderboard', 'netquel-players', 'add-enemy'
-
     ];
 
     let slowNotice = null;
