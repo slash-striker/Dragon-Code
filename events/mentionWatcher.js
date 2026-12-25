@@ -274,6 +274,7 @@ const KEYWORDS = [
   'nogf',
   'no_gf',
   'no-gf',
+  'no gf'
   'nogirlfriend',
   'no_girlfriend',
   'no-girlfriend',
@@ -284,6 +285,10 @@ const KEYWORDS = [
   'without girlfriend',
   'without a girlfriend',
   'No gf',
+  'doesnt have a gf',
+  "doesn't have a gf",
+  "doesnot have a gf",
+  "does not have a gf",
 
   'No girlfriend',
   'No_girlfriend',
@@ -314,7 +319,6 @@ const KEYWORDS = [
   'sassyfraslebunzx',
   'sassyfrazlebunzx'
 ];
-
 
 /*
  * ⚡ Light's own summon keywords — same fuzzy one-edit matching as SLASH's,
