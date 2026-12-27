@@ -1,6 +1,8 @@
 const path = require('path');
 const Database = require('better-sqlite3');
-const db = new Database(path.join(__dirname, 'economy.db'));
+const { createResilientDatabase } = require('./systems/util/resilientDatabase');
+const DB_PATH = path.join(__dirname, 'economy.db');
+const db = new Database(DB_PATH);
 
 /* =========================
    USERS TABLE (ECONOMY ONLY)
@@ -1232,5 +1234,19 @@ CREATE TABLE IF NOT EXISTS work_sessions (
 CREATE INDEX IF NOT EXISTS idx_work_sessions_user ON work_sessions(userId, status);
 `);
 
-module.exports = db;
+/*
+ * Export a self-healing wrapper: if economy.db is moved or replaced under the
+ * open handle (backup restore, panel upload, host move), SQLite throws
+ * SQLITE_READONLY_DBMOVED on every write until the file is reopened. The
+ * wrapper only reconnects to a file with the full schema this boot created.
+ */
+const requiredSchema = {};
+const schemaTables = db.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+).all();
+for (const { name } of schemaTables) {
+    requiredSchema[name] = db.prepare(`PRAGMA table_info("${name.replace(/"/g, '""')}")`).all()
+        .map(column => column.name);
+}
+module.exports = createResilientDatabase(Database, DB_PATH, { connection: db, requiredSchema });
 
