@@ -321,9 +321,46 @@ async function getChannel(guild, channelId) {
         await guild.channels.fetch(channelId).catch(() => null);
 }
 
+/*
+ * Join message embed — used for the welcome card post and every configured
+ * welcome channel. Includes the member's username + avatar, the welcome
+ * message, server name and the current member count.
+ */
+function buildWelcomeEmbed(member, welcomeText, { cardName = null } = {}) {
+    const username = member?.user?.username || member?.displayName || 'New member';
+    const displayName = member?.displayName || member?.user?.globalName || username;
+    const avatarUrl = member?.user?.displayAvatarURL?.({ extension: 'png', size: 256 }) || null;
+    const serverName = member?.guild?.name || 'Server';
+    const memberCount = Number(member?.guild?.memberCount || 0);
+
+    const embed = new EmbedBuilder()
+        .setColor(0x00d4ff)
+        .setTitle('🎉 WELCOME TO THE NETWORK')
+        .setDescription(welcomeText || `Welcome **${displayName}** to **${serverName}**!`)
+        .addFields(
+            {
+                name: '👤 Member',
+                value: `${member?.user?.id ? `<@${member.user.id}>\n` : ''}**${username}**`,
+                inline: true
+            },
+            { name: '🏠 Server', value: `**${serverName}**`, inline: true },
+            { name: '👥 Member Count', value: `**#${memberCount.toLocaleString()}**`, inline: true }
+        )
+        .setFooter({ text: `${serverName} • Welcome aboard` })
+        .setTimestamp();
+
+    if (avatarUrl) {
+        embed.setThumbnail(avatarUrl);
+        embed.setAuthor({ name: displayName, iconURL: avatarUrl });
+    }
+    if (cardName) embed.setImage(`attachment://${cardName}`);
+    return embed;
+}
+
 module.exports = {
     name: Events.GuildMemberAdd,
     createWelcomeCard,
+    buildWelcomeEmbed,
     async execute(member) {
         try {
             if (!member || !member.guild) return;
@@ -451,10 +488,12 @@ module.exports = {
                 console.warn('Welcome card render failed:', error.message);
                 return null;
             });
+            const memberCountText = Number(member.guild.memberCount || 0).toLocaleString();
+            const cardWelcomeText = `⚡ Welcome **${profileName}** to **${serverName}**! You are member **#${memberCountText}**.`;
             try {
                 if (cardBuffer) {
                     const sent = await withRetry(() => cardChannel.send({
-                        content: `⚡ Welcome **${profileName}** to **${serverName}**!`,
+                        embeds: [buildWelcomeEmbed(member, cardWelcomeText, { cardName: 'welcome.png' })],
                         files: [{ attachment: cardBuffer, name: 'welcome.png' }]
                     }));
                     for (const emoji of ['👋', '👍', '🔥', '🎉']) {
@@ -462,7 +501,7 @@ module.exports = {
                     }
                 } else {
                     await withRetry(() => cardChannel.send({
-                        content: `⚡ Welcome **${profileName}** to **${serverName}**!`
+                        embeds: [buildWelcomeEmbed(member, cardWelcomeText)]
                     }));
                 }
             } catch (error) {
@@ -482,7 +521,9 @@ module.exports = {
                     continue;
                 }
                 try {
-                    await withRetry(() => channel.send(welcomeMessage));
+                    await withRetry(() => channel.send({
+                        embeds: [buildWelcomeEmbed(member, welcomeMessage)]
+                    }));
                 } catch (error) {
                     console.warn(`Welcome message could not be posted to ${channelId}: ${error.message}`);
                 }

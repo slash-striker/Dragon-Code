@@ -113,6 +113,7 @@ const DRAGON_ADMIN_ACTIONS = [
     { name: 'Close ore round and pay winners', value: 'run.settle-market' },
     { name: 'Reroll today’s shop discounts', value: 'run.flash-deals' },
     { name: 'Spawn a credit capsule', value: 'run.capsule' },
+    { name: 'Post the weekly XP leaderboard', value: 'run.weekly-xp' },
     { name: 'Post the weekly server snapshot', value: 'run.snapshot' },
     { name: 'Open this week’s dragon race', value: 'run.race-open' },
     { name: 'Finish dragon race and pay bets', value: 'run.race-settle' },
@@ -129,7 +130,7 @@ const DRAGON_ADMIN_ACTIONS = [
     { name: 'View a player’s open trades', value: 'view.trades' },
     { name: 'View the rated Tic-Tac-Toe ladder', value: 'view.ladder' },
     { name: 'View recent dragon race results', value: 'view.races' },
-    { name: 'Choose channels for capsule drops', value: 'config.capsule-channels' },
+    { name: 'Reset capsule channels (spawn in any channel)', value: 'config.capsule-channels' },
     { name: 'Set minimum and maximum capsule value', value: 'config.capsule-range' },
     { name: 'Choose the weekly snapshot channel', value: 'config.snapshot-channel' },
     { name: 'Reset a player’s Tic-Tac-Toe rating', value: 'config.reset-elo' },
@@ -468,6 +469,18 @@ async function runSystems(interaction, sub) {
         });
     }
 
+    if (sub === 'weekly-xp') {
+        const weeklyXp = require('../systems/leveling/weeklyXp');
+        const result = await weeklyXp.postWeeklyRecap(interaction.client);
+        const lines = result.ok
+            ? [
+                `🏆 Weekly XP recap posted for **${result.weekKey}** in <#${weeklyXp.getWeeklyXpChannel()}>.`,
+                ...(result.top || []).map((entry, index) => `> #${index + 1} <@${entry.userId}> — ${Number(entry.xpEarned).toLocaleString()} XP`)
+            ]
+            : [`⚠️ ${result.message}`];
+        return interaction.editReply({ embeds: [ok('Weekly XP leaderboard', lines)] });
+    }
+
     if (sub === 'snapshot') {
         const result = await snapshot.postWeeklySnapshot(interaction.client);
         if (result.ok) return interaction.editReply({ embeds: [ok('Snapshot posted', [`Week **${result.week}** posted to <#${snapshot.getSnapshotChannel()}>.`])] });
@@ -647,10 +660,10 @@ async function runView(interaction, sub) {
 
     if (sub === 'capsules') {
         const live = capsules.getActiveCapsules();
-        const channels = capsules.getAllowedChannels();
         return interaction.editReply({
             embeds: [ok('Credit capsules', [
-                `**Allowed channels:** ${channels.map(id => `<#${id}>`).join(', ') || 'none'}`,
+                '**Channels:** ANY channel the bot can post in — auto-detected across the server at spawn time (new channels included).',
+                '**Permissions checked:** View Channel, Send Messages, Embed Links.',
                 `**Range:** 🪙${Number(capsules.minCapsuleValue()).toLocaleString()} – 🪙${Number(capsules.maxCapsuleValue()).toLocaleString()}`,
                 `**Next spawn:** <t:${Math.floor(capsules.getNextSpawnAt() / 1000)}:R>`,
                 '',
@@ -699,13 +712,17 @@ async function runView(interaction, sub) {
 // ==================================================
 async function runConfig(interaction, sub) {
     if (sub === 'capsule-channels') {
-        const ids = ['channel1', 'channel2', 'channel3']
-            .map(name => interaction.options.getChannel(name))
-            .filter(Boolean)
-            .map(channel => channel.id);
-        capsules.setAllowedChannels(ids);
+        // Capsules now auto-detect every channel the bot can post in. Clear
+        // any legacy manually-maintained channel list so it cannot restrict
+        // drops.
+        try {
+            db.prepare("DELETE FROM bot_meta WHERE key = 'capsule:channels'").run();
+        } catch { /* meta table missing — nothing to clear */ }
         return interaction.editReply({
-            embeds: [ok('Capsule channels set', [`Capsules will spawn in: ${ids.map(id => `<#${id}>`).join(', ')}`])]
+            embeds: [ok('Capsule channels', [
+                '✅ Channel restrictions cleared.',
+                'Credit capsules now spawn in **any** channel the bot can view, send messages, and embed links in — including newly created channels.'
+            ])]
         });
     }
 

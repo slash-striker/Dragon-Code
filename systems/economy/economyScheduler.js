@@ -699,6 +699,20 @@ async function runDragonExpansionJobs(client) {
         console.error('Weekly snapshot job failed:', error.message);
     }
     try {
+        // 🏆 Weekly XP podium — Sunday recap, idempotent per week.
+        const weeklyXp = require('../leveling/weeklyXp');
+        await weeklyXp.maybePostWeeklyRecap(client);
+    } catch (error) {
+        console.error('Weekly XP recap job failed:', error.message);
+    }
+    try {
+        // 🎊 Yearly recap DMs — first week of January, idempotent per year.
+        const yearlyRecap = require('../leveling/yearlyRecap');
+        await yearlyRecap.maybeRunScheduledRecap(client);
+    } catch (error) {
+        console.error('Yearly recap job failed:', error.message);
+    }
+    try {
         require('./tradeManager').expireStale();
     } catch (error) {
         /* trade expiry is best effort */

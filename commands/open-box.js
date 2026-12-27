@@ -41,6 +41,12 @@ function openMysteryBox(userId, isLucky) {
             // 10% chance for XP boost
             const xpAmount = rand(500, 2000);
             db.prepare("UPDATE users SET xp = xp + ? WHERE userId = ?").run(xpAmount, userId);
+            try {
+                require('../systems/leveling/weeklyXp').recordWeeklyXP(userId, xpAmount);
+                require('../systems/leveling/yearlyRecap').recordBonusXP(userId, xpAmount);
+            } catch (error) {
+                console.error('Box XP tracking failed:', error.message);
+            }
             results.push({ type: 'xp', value: xpAmount });
         } else if (roll < 0.60) {
             // 35% chance for money gain

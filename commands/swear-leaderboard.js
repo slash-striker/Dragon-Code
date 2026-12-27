@@ -1,6 +1,6 @@
-const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { isAdminUser } = require('../systems/admin/adminVisibility');
-const { getSwearLeaderboard } = require('../systems/economy/swearJar');
+const { getSwearLeaderboard, getSwearTotal, buildSwearLeaderboardEmbed } = require('../systems/economy/swearJar');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -13,16 +13,8 @@ module.exports = {
             return interaction.reply({ content: '❌ This command is restricted to administrators.', ephemeral: true });
         }
 
-        const rows = getSwearLeaderboard(10);
-        const lines = rows.length
-            ? rows.map((row, index) => `**${index + 1}.** <@${row.userId}> — ${Number(row.count).toLocaleString()} swears`)
-            : ['No swears recorded yet.'];
-
-        const embed = new EmbedBuilder()
-            .setColor(0xffd166)
-            .setTitle('🫙 SWEAR JAR LEADERBOARD')
-            .setDescription(lines.join('\n'))
-            .setTimestamp();
+        const rows = getSwearLeaderboard(12);
+        const embed = buildSwearLeaderboardEmbed(rows, { total: getSwearTotal() });
         return interaction.reply({ embeds: [embed], allowedMentions: { parse: [] } });
     }
 };

@@ -1,3 +1,4 @@
+const { EmbedBuilder } = require('discord.js');
 const db = require('../../database');
 
 /* Channel that receives the swear-jar reports. */
@@ -54,6 +55,42 @@ function getSwearCount(userId) {
     return db.prepare('SELECT count FROM swear_jar WHERE userId = ?').get(userId)?.count ?? 0;
 }
 
+/*
+ * Admin/mod adjustment used by /swear add|remove. Delta may be positive or
+ * negative; the stored count never drops below zero. Returns the previous
+ * value, the new value, and how much actually changed.
+ */
+function adjustSwears(userId, delta) {
+    if (!userId) return { ok: false, message: 'A user is required.' };
+    const change = Number(delta);
+    if (!Number.isInteger(change) || change === 0) {
+        return { ok: false, message: 'Amount must be a valid non-zero whole number.' };
+    }
+    return db.transaction(() => {
+        db.prepare('INSERT OR IGNORE INTO swear_jar (userId, count) VALUES (?, 0)').run(userId);
+        const previous = Number(getSwearCount(userId)) || 0;
+        const next = Math.max(0, previous + change);
+        db.prepare('UPDATE swear_jar SET count = ? WHERE userId = ?').run(next, userId);
+        return { ok: true, previous, current: next, applied: next - previous };
+    })();
+}
+
+function addSwearsAdmin(userId, amount) {
+    const value = Number(amount);
+    if (!Number.isInteger(value) || value <= 0) {
+        return { ok: false, message: 'Amount must be a positive whole number.' };
+    }
+    return adjustSwears(userId, value);
+}
+
+function removeSwears(userId, amount) {
+    const value = Number(amount);
+    if (!Number.isInteger(value) || value <= 0) {
+        return { ok: false, message: 'Amount must be a positive whole number.' };
+    }
+    return adjustSwears(userId, -value);
+}
+
 function getSwearLeaderboard(limit = 10) {
     return db.prepare(`
         SELECT userId, count FROM swear_jar
@@ -63,10 +100,51 @@ function getSwearLeaderboard(limit = 10) {
     `).all(limit);
 }
 
+function getSwearTotal() {
+    const row = db.prepare('SELECT COALESCE(SUM(count), 0) AS total FROM swear_jar WHERE count > 0').get();
+    return Number(row?.total || 0);
+}
+
+/* Shared visually styled leaderboard embed (used by /swear and /swear-leaderboard). */
+function buildSwearLeaderboardEmbed(rows = [], { total = null } = {}) {
+    const medals = ['🥇', '🥈', '🥉'];
+    const maxCount = Math.max(1, ...rows.map(row => Number(row.count) || 0));
+    const lines = rows.length
+        ? rows.map((row, index) => {
+            const count = Number(row.count) || 0;
+            const medal = medals[index] || `**#${index + 1}**`;
+            const blocks = Math.max(1, Math.round((count / maxCount) * 12));
+            const bar = `\`${'█'.repeat(blocks)}${'░'.repeat(12 - blocks)}\``;
+            return `${medal} <@${row.userId}> — **${count.toLocaleString()}** swears ${bar}`;
+        })
+        : ['_No swears recorded yet — the jar is squeaky clean._'];
+    const sum = total === null || total === undefined
+        ? rows.reduce((acc, row) => acc + (Number(row.count) || 0), 0)
+        : Number(total);
+    const embed = new EmbedBuilder()
+        .setColor(0xffd166)
+        .setTitle('🫙 SWEAR JAR LEADERBOARD')
+        .setDescription(lines.join('\n'))
+        .addFields(
+            { name: '📊 Total logged', value: `**${sum.toLocaleString()}** swears`, inline: true },
+            { name: '👑 Top offender', value: rows.length ? `<@${rows[0].userId}> — **${Number(rows[0].count).toLocaleString()}**` : '—', inline: true },
+            { name: '🏦 Jar channel', value: `<#${SWEAR_JAR_CHANNEL_ID}>`, inline: true }
+        )
+        .setFooter({ text: 'Swear Jar • lifetime counts • admin/mod adjustments with /swear' })
+        .setTimestamp();
+    return embed;
+}
+
 module.exports = {
     SWEAR_JAR_CHANNEL_ID,
+    PROFANITY,
     countSwears,
     addSwears,
     getSwearCount,
-    getSwearLeaderboard
+    adjustSwears,
+    addSwearsAdmin,
+    removeSwears,
+    getSwearLeaderboard,
+    getSwearTotal,
+    buildSwearLeaderboardEmbed
 };

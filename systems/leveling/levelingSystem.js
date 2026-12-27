@@ -570,6 +570,12 @@ async function checkLevel(member, xp, db, client) {
 
     db.prepare("UPDATE users SET level = ? WHERE userId = ?").run(newLevel, member.id);
 
+    try {
+        require('./yearlyRecap').recordLevel(member.id, newLevel);
+    } catch (error) {
+        console.error('Annual level tracking failed:', error.message);
+    }
+
     await giveLevelRole(member, newLevel);
     await sendLevelUpCard(member, newLevel, xp, prestige, client);
     await ensureTopLevelerRole(member, db).catch(error => {
@@ -642,6 +648,24 @@ async function handleXP(message, db, client) {
     const userId = message.author.id;
     const now = Date.now();
 
+    // 💬 Chat streak: every counted message keeps the active-day streak alive,
+    // independent of the XP cooldown below. Milestones notify channel 1504407044164161627.
+    try {
+        const streaks = require('./streaks');
+        const chat = streaks.recordActivity(userId, 'chat', now);
+        if (chat.milestone) {
+            const delivered = await streaks.sendStreakMilestone(client, {
+                userId,
+                username: message.author?.globalName || message.author?.username || userId,
+                kind: 'chat',
+                streak: chat.milestone
+            });
+            if (!delivered) streaks.releaseStreakMilestone(userId, 'chat', chat.milestone);
+        }
+    } catch (error) {
+        console.error('Chat streak tracking failed:', error.message);
+    }
+
     // Check for spam channel cooldown (3 minutes)
     if (message.channelId === SPAM_CHANNEL_ID) {
         const lastXPTime = spamChannelCooldowns.get(userId);
@@ -707,7 +731,34 @@ async function handleXP(message, db, client) {
     db.prepare("UPDATE users SET xp = ?, totalMessageCount = totalMessageCount + 1, lastSeenAt = ? WHERE userId = ?")
         .run(newXP, new Date().toISOString(), userId);
 
+    // Annual message/XP counters first: on a user's very first tracked event
+    // this creates the baseline row from their updated totals, so nothing is
+    // counted twice if this message also triggers a level-up below.
+    try {
+        require('./yearlyRecap').recordMessageActivity(userId, gainedXP, now);
+    } catch (error) {
+        console.error('Yearly message tracking failed:', error.message);
+    }
+
     await checkLevel(message.member, newXP, db, client);
+
+    // ⚡ XP streak + weekly XP leaderboard + yearly recap tracking.
+    try {
+        const streaks = require('./streaks');
+        const xpStreak = streaks.recordActivity(userId, 'xp', now);
+        if (xpStreak.milestone) {
+            const delivered = await streaks.sendStreakMilestone(client, {
+                userId,
+                username: message.author?.globalName || message.author?.username || userId,
+                kind: 'xp',
+                streak: xpStreak.milestone
+            });
+            if (!delivered) streaks.releaseStreakMilestone(userId, 'xp', xpStreak.milestone);
+        }
+        require('./weeklyXp').recordWeeklyXP(userId, gainedXP, now);
+    } catch (error) {
+        console.error('Leveling stats tracking failed:', error.message);
+    }
 }
 
 function stopCleanupTimers() {

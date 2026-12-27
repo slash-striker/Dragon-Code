@@ -274,7 +274,7 @@ const KEYWORDS = [
   'nogf',
   'no_gf',
   'no-gf',
-  'no gf'
+  'no gf',
   'nogirlfriend',
   'no_girlfriend',
   'no-girlfriend',
@@ -852,38 +852,15 @@ module.exports = {
             const ownerWantsSummon = ownerPinged || Boolean(slashKeyword);
             const lightWantsSummon = lightPinged || Boolean(lightKeyword);
 
-            // Resolve both mutes up front: a ping the owner has switched off
-            // cannot be summoned, so it must not trip the spam guard either —
-            // telling people to stop spamming a ping they cannot fire is noise.
+            /*
+             * Per-user mute switches (/toggle-ping) and sleep schedules stay
+             * honoured. The old ping-rate lockout was REMOVED: keyword triggers
+             * have no global or per-user spam cooldown, so every qualifying
+             * user fires the summon independently. One message still produces
+             * at most one action (each branch below returns after replying).
+             */
             const slashActive = slashPingEnabled() && message.author.id !== OWNER_USER_ID && !isUserAsleep(OWNER_USER_ID);
             const lightActive = lightPingEnabled() && message.author.id !== LIGHT_USER_ID && !isUserAsleep(LIGHT_USER_ID);
-            const anySummonLive =
-                (slashActive && ownerWantsSummon) || (lightActive && lightWantsSummon);
-
-            /*
-             * 🚫 PING-RATE LIMIT — one shared check for BOTH summon systems
-             * (slash + light). Three summon pings (keyword OR direct mention)
-             * within one minute lock the pinger out of BOTH targets for ten
-             * minutes. The owner and Light are exempt — they cannot lock
-             * themselves out of their own summons.
-             */
-            const summonsRequested = anySummonLive;
-            if (summonsRequested &&
-                message.author.id !== OWNER_USER_ID &&
-                message.author.id !== LIGHT_USER_ID) {
-                const rate = checkPingRate(message.author.id);
-                if (!rate.allowed) {
-                    await message.reply({
-                        content: rate.reason,
-                        allowedMentions: { parse: [] }
-                    }).then(r => setTimeout(() => r.delete().catch(() => {}), 30_000))
-                      .catch(() => {});
-                    return;
-                }
-            } else if (summonsRequested) {
-                // Owner/Light self-summons bypass the limiter entirely.
-                db.prepare('DELETE FROM ping_rate_limit WHERE userId = ?').run(message.author.id);
-            }
 
             /*
              * SLASH panels — keywords + direct mentions. Panels ALWAYS fire:

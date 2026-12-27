@@ -85,6 +85,7 @@ const COMMAND_CATEGORIES = {
             { name: '/invest', desc: 'Contrarian market rounds: bet long or short, minority side wins bigger' },
             { name: '/exchange', desc: 'Exchange currencies' },
             { name: '/birthday', desc: 'Check a registered birthday or set your own (pick action)' },
+            { name: '/swear', desc: 'Swear jar: leaderboard, check, or add/remove counts (admin/mod)' },
         ]
     },
     admin: {
@@ -102,6 +103,8 @@ const COMMAND_CATEGORIES = {
             { name: '/jailed', desc: '[ADMIN ONLY] Jails users' },
             { name: '/admin', desc: '[ADMIN ONLY] Manage mining and economy state' },
             { name: '/staff-information', desc: '[ADMIN ONLY] Staff Embed' },
+            { name: '/swear-leaderboard', desc: '[ADMIN ONLY] Swear jar leaderboard' },
+            { name: '/yearly-recap', desc: '[ADMIN ONLY] Preview, DM, or configure the annual member recap' },
             { name: '/ping', desc: 'Check bot and API latency' }
         ]
     },

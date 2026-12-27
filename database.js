@@ -1163,5 +1163,74 @@ for (const [table, column, definition] of [
 /* Titles equipped per user (one at a time) get resolved through
  * cosmetic_titles; nothing extra to migrate. */
 
+/* =========================
+   WEEKLY XP / YEARLY RECAP / STREAKS / WORK SESSIONS
+   All additive (CREATE TABLE IF NOT EXISTS) — existing user data is untouched.
+========================= */
+db.exec(`
+CREATE TABLE IF NOT EXISTS weekly_xp (
+    weekKey TEXT NOT NULL,
+    userId TEXT NOT NULL,
+    xpEarned INTEGER NOT NULL DEFAULT 0,
+    messages INTEGER NOT NULL DEFAULT 0,
+    updatedAt INTEGER NOT NULL,
+    PRIMARY KEY (weekKey, userId)
+);
+CREATE INDEX IF NOT EXISTS idx_weekly_xp_week ON weekly_xp(weekKey, xpEarned);
+
+CREATE TABLE IF NOT EXISTS yearly_stats (
+    year INTEGER NOT NULL,
+    userId TEXT NOT NULL,
+    xpEarned INTEGER NOT NULL DEFAULT 0,
+    messagesSent INTEGER NOT NULL DEFAULT 0,
+    workCompleted INTEGER NOT NULL DEFAULT 0,
+    creditsEarned INTEGER NOT NULL DEFAULT 0,
+    highestLevel INTEGER NOT NULL DEFAULT 0,
+    baselineSeeded INTEGER NOT NULL DEFAULT 0,
+    updatedAt INTEGER NOT NULL,
+    PRIMARY KEY (year, userId)
+);
+CREATE INDEX IF NOT EXISTS idx_yearly_stats_year ON yearly_stats(year, xpEarned);
+
+CREATE TABLE IF NOT EXISTS yearly_recap_log (
+    year INTEGER NOT NULL,
+    userId TEXT NOT NULL,
+    status TEXT NOT NULL,
+    sentAt INTEGER NOT NULL,
+    note TEXT,
+    PRIMARY KEY (year, userId)
+);
+
+CREATE TABLE IF NOT EXISTS activity_streaks (
+    userId TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    currentStreak INTEGER NOT NULL DEFAULT 0,
+    longestStreak INTEGER NOT NULL DEFAULT 0,
+    lastActiveDay TEXT,
+    lastMilestone INTEGER NOT NULL DEFAULT 0,
+    updatedAt INTEGER NOT NULL,
+    PRIMARY KEY (userId, kind)
+);
+
+CREATE TABLE IF NOT EXISTS streak_milestones (
+    userId TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    milestone INTEGER NOT NULL,
+    notifiedAt INTEGER NOT NULL,
+    PRIMARY KEY (userId, kind, milestone)
+);
+
+CREATE TABLE IF NOT EXISTS work_sessions (
+    sessionId TEXT PRIMARY KEY,
+    userId TEXT NOT NULL,
+    channelId TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    createdAt INTEGER NOT NULL,
+    expiresAt INTEGER NOT NULL,
+    result TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_work_sessions_user ON work_sessions(userId, status);
+`);
+
 module.exports = db;
 

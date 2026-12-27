@@ -40,6 +40,15 @@ function logTransaction(userId, type, amount, description = '') {
             const placeholders = toDelete.map(() => '?').join(',');
             db.prepare(`DELETE FROM transactions WHERE id IN (${placeholders})`).run(...toDelete);
         }
+
+        // Annual recap income tracking (positive income only; transfers and
+        // deposits are filtered inside yearlyRecap). Best-effort — never let
+        // recap bookkeeping break a transaction log write.
+        if (Number(amount) > 0) {
+            try {
+                require('../leveling/yearlyRecap').recordTransactionIncome(userId, type, Number(amount));
+            } catch { /* recap tracking is optional */ }
+        }
     } catch (e) {
         console.error('Error logging transaction:', e);
     }

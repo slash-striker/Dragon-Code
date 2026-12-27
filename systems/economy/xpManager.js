@@ -6,6 +6,12 @@ function addXP(userId, amount) {
         SET xp = xp + ?
         WHERE userId = ?
     `).run(amount, userId);
+    try {
+        require('../leveling/weeklyXp').recordWeeklyXP(userId, amount);
+        require('../leveling/yearlyRecap').recordBonusXP(userId, amount);
+    } catch (error) {
+        console.error('XP tracking failed:', error.message);
+    }
 }
 
 function getXP(userId) {

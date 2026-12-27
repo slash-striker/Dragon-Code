@@ -660,6 +660,10 @@ client.on(Events.InteractionCreate, async interaction => {
         // Mastermind — color picks, undo/clear/submit/hint/quit.
         await client.commands.get('mastermind')?.handleComponent?.(interaction);
         return;
+    } else if (interaction.isButton() && interaction.customId.startsWith('work:')) {
+        // /work interactive shift: the Clock In button resolves one single-use session.
+        await client.commands.get('work')?.handleComponent?.(interaction);
+        return;
     } else if (interaction.isButton() && interaction.customId.startsWith('capsule:claim:')) {
         // Random-drop credit capsule: first click wins, no collector needed.
         const capsuleDrops = require('./systems/economy/capsuleDrops');

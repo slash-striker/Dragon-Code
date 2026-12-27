@@ -15,7 +15,7 @@
  */
 const db = require('../../database');
 const { logTransaction } = require('./transactionLogger');
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits } = require('discord.js');
 
 const MIN_INTERVAL_MS = 10 * 60 * 60 * 1000;
 const MAX_INTERVAL_MS = 30 * 60 * 60 * 1000;
@@ -171,32 +171,102 @@ function buildCapsuleCard(capsule) {
 }
 
 /*
- * Spawn one capsule in a random allowed channel. Unreachable channels are
- * skipped rather than wasting the drop, and the next spawn is always
- * scheduled — even on failure — so the loop can never stall.
+ * Channel eligibility is checked live at spawn time: any text channel in any
+ * server the bot is in, as long as the bot can View Channel, Send Messages
+ * and Embed Links there. Newly created channels are picked up automatically
+ * (the guild channel list is fetched fresh when a capsule spawns).
+ */
+function channelAllowsCapsule(channel, client) {
+    if (!channel || typeof channel.isTextBased !== 'function' || !channel.isTextBased()) return false;
+    if (typeof channel.permissionsFor === 'function' && client?.user) {
+        let permissions = null;
+        try {
+            permissions = channel.permissionsFor(client.user);
+        } catch {
+            permissions = null;
+        }
+        if (!permissions) return false;
+        if (typeof permissions.has === 'function') {
+            const required = [
+                PermissionFlagsBits.ViewChannel,
+                PermissionFlagsBits.SendMessages,
+                PermissionFlagsBits.EmbedLinks
+            ];
+            if (!required.every(flag => permissions.has(flag))) return false;
+        }
+    }
+    return true;
+}
+
+async function getEligibleCapsuleChannels(client) {
+    const eligible = [];
+    const seen = new Set();
+    const add = channel => {
+        if (!channel || !channel.id || seen.has(channel.id)) return;
+        if (!channelAllowsCapsule(channel, client)) return;
+        seen.add(channel.id);
+        eligible.push(channel);
+    };
+
+    if (client?.guilds?.cache?.size) {
+        for (const guild of client.guilds.cache.values()) {
+            let channels = null;
+            try {
+                channels = await guild.channels?.fetch?.();
+            } catch {
+                channels = null;
+            }
+            if (!channels) channels = guild.channels?.cache;
+            if (channels?.values) {
+                for (const channel of channels.values()) add(channel);
+            }
+        }
+    }
+    if (!eligible.length && client?.channels?.cache?.size) {
+        for (const channel of client.channels.cache.values()) add(channel);
+    }
+    return eligible;
+}
+
+/*
+ * Spawn one capsule in a random eligible channel (any channel the bot can post
+ * in). Unreachable channels are skipped rather than wasting the drop, and the
+ * next spawn is always scheduled — even on failure — so the loop can never stall.
  */
 async function spawnCapsule(client, { now = Date.now() } = {}) {
-    const channels = getAllowedChannels();
-    if (!channels.length) {
-        scheduleNextSpawn(now);
-        return { ok: false, message: 'No capsule channels are configured.' };
+    let candidates = await getEligibleCapsuleChannels(client);
+
+    // Fallback for clients without a guild cache (old tests / minimal clients):
+    // resolve the legacy default channel ids directly.
+    if (!candidates.length && typeof client?.channels?.fetch === 'function') {
+        for (const channelId of getAllowedChannels()) {
+            try {
+                const channel = await client.channels.fetch(channelId);
+                if (channelAllowsCapsule(channel, client)) candidates.push(channel);
+            } catch { /* unreachable channel */ }
+        }
     }
 
-    const order = [...channels].sort(() => Math.random() - 0.5);
-    for (const channelId of order) {
-        try {
-            const channel = await client?.channels?.fetch(channelId);
-            if (!channel || !channel.isTextBased?.()) continue;
+    if (!candidates.length) {
+        scheduleNextSpawn(now);
+        return { ok: false, message: 'No channel is available for capsule drops — the bot needs View Channel, Send Messages and Embed Links somewhere.' };
+    }
 
+    const order = [...candidates].sort(() => Math.random() - 0.5);
+    for (const channel of order) {
+        let capsuleId = null;
+        try {
+            const channelId = channel.id;
             const amount = rollAmount();
             const endsAt = now + CAPSULE_TTL_MS;
             const info = db.prepare(`
                 INSERT INTO credit_capsules (channelId, amount, status, spawnedAt, endsAt)
                 VALUES (?, ?, 'live', ?, ?)
             `).run(channelId, amount, now, endsAt);
+            capsuleId = info.lastInsertRowid;
 
             const capsule = db.prepare('SELECT * FROM credit_capsules WHERE capsuleId = ?')
-                .get(info.lastInsertRowid);
+                .get(capsuleId);
             const { embed, row } = buildCapsuleCard(capsule);
             const message = await channel.send({ embeds: [embed], components: [row] });
             db.prepare('UPDATE credit_capsules SET messageId = ? WHERE capsuleId = ?')
@@ -205,7 +275,14 @@ async function spawnCapsule(client, { now = Date.now() } = {}) {
             scheduleNextSpawn(now);
             return { ok: true, capsuleId: capsule.capsuleId, channelId, messageId: message.id, amount };
         } catch (error) {
-            console.error(`Capsule spawn failed in ${channelId}:`, error.message);
+            // Remove the pre-send row so a failed send cannot leave a ghost
+            // 'live' capsule with no message that nobody can claim.
+            if (capsuleId !== null) {
+                try {
+                    db.prepare('DELETE FROM credit_capsules WHERE capsuleId = ?').run(capsuleId);
+                } catch { /* row already removed */ }
+            }
+            console.error(`Capsule spawn failed in ${channel.id}:`, error.message);
         }
     }
 
@@ -341,6 +418,8 @@ module.exports = {
     DEFAULT_CHANNELS,
     getAllowedChannels,
     setAllowedChannels,
+    channelAllowsCapsule,
+    getEligibleCapsuleChannels,
     minCapsuleValue,
     maxCapsuleValue,
     getNextSpawnAt,
