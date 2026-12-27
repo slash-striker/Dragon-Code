@@ -871,13 +871,18 @@ module.exports = {
             const lightWantsSummon = lightPinged || Boolean(lightKeyword);
 
             /*
-             * Per-user mute switches (/toggle-ping) and sleep schedules stay
-             * honoured. The old ping-rate lockout was REMOVED: keyword triggers
-             * have no global or per-user spam cooldown, so every qualifying
-             * user fires the summon independently. One message still produces
-             * at most one action (each branch below returns after replying).
+             * Per-user mute switches (/toggle-ping) stay honoured. The old
+             * ping-rate lockout was REMOVED: keyword triggers have no global or
+             * per-user spam cooldown, so every qualifying user fires the summon
+             * independently. One message still produces at most one action (each
+             * branch below returns after replying).
+             *
+             * The owner's sleep schedule never silences his slash ping — it
+             * only changes the panel text via getSleepState(), so a stale or
+             * mis-entered schedule cannot suppress a summon while he is awake.
+             * Light is still silenced during his own sleep window.
              */
-            const slashActive = slashPingEnabled() && message.author.id !== OWNER_USER_ID && !isUserAsleep(OWNER_USER_ID);
+            const slashActive = slashPingEnabled() && message.author.id !== OWNER_USER_ID;
             const lightActive = lightPingEnabled() && message.author.id !== LIGHT_USER_ID && !isUserAsleep(LIGHT_USER_ID);
 
             /*
@@ -908,7 +913,7 @@ module.exports = {
                 }
             } else if (message.author.id !== OWNER_USER_ID && !replyToOwner && ownerWantsSummon) {
                 console.log(
-                    '[slash-ping] muted — suppressed a trigger in #' + (message.channel?.name ?? message.channelId)
+                    '[slash-ping] muted via /toggle-ping — suppressed a trigger in #' + (message.channel?.name ?? message.channelId)
                 );
             }
 

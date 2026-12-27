@@ -805,6 +805,28 @@ test('mention watcher: every qualifying user triggers slash keywords with no loc
     await mentionWatcher.execute(counting.msg);
     assert.equal(counting.replies.length, 0);
     assert.deepEqual(counting.reactions, []);
+
+    // Sleep window must never silence the slash ping: inside the stored sleep
+    // window keyword and mention still fire and the panel just notes SLEEP_MODE.
+    const sleepOffset = String(9 - new Date().getUTCHours()); // 09:00 in the owner's timezone
+    const sleepUpdate = db.prepare('UPDATE users SET timezone = ?, wakeTime = ?, sleepTime = ?, lastSeenAt = ? WHERE userId = ?')
+        .run(sleepOffset, '11:00', '23:00', '2020-01-01T00:00:00.000Z', OWNER);
+    if (sleepUpdate.changes === 0) {
+        db.prepare("INSERT INTO users (userId, wallet, bank, mining_bank, timezone, wakeTime, sleepTime, lastSeenAt) VALUES (?, 0, 0, 0, ?, '11:00', '23:00', ?)")
+            .run(OWNER, sleepOffset, '2020-01-01T00:00:00.000Z');
+    }
+    const sleepingKeyword = fakeMessage('upd-test-m-sleep-kw', A, 'slay');
+    await mentionWatcher.execute(sleepingKeyword.msg);
+    assert.equal(sleepingKeyword.replies.length, 1, 'sleep schedule does not suppress slash keyword pings');
+    assert.match(sleepingKeyword.replies[0].content, new RegExp(OWNER));
+    assert.match(sleepingKeyword.replies[0].content, /SLEEP_MODE/);
+    assert.equal(sleepingKeyword.replies[0].allowedMentions.users[0], OWNER);
+
+    const sleepingMention = fakeMessage('upd-test-m-sleep-mention', A, `<@${OWNER}>`, [OWNER]);
+    await mentionWatcher.execute(sleepingMention.msg);
+    assert.equal(sleepingMention.replies.length, 1, 'sleep schedule does not suppress direct mention pings');
+    assert.match(sleepingMention.replies[0].content, /SLEEP_MODE/);
+    assert.deepEqual(sleepingMention.replies[0].allowedMentions, { parse: [] });
 });
 
 // ------------------------------------------------------------------ 8. Weekly XP leaderboard
