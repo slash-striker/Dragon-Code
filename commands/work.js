@@ -128,8 +128,8 @@ CREATE INDEX IF NOT EXISTS idx_work_sessions_user ON work_sessions(userId, statu
 /* ------------------------------------------------------------------ helpers */
 
 function timingTextFor(timingStatus, coffeeUsed) {
-    if (timingStatus === 'early') return '⚡ **EARLY SHIFT** — You arrived ahead of schedule!';
-    if (timingStatus === 'late') return `⏰ **LATE ARRIVAL** — ${coffeeUsed ? 'Coffee saved you from penalty!' : 'Salary reduced by 50%'}`;
+    if (timingStatus === 'early') return '⚡ **EARLY SHIFT** — base pay doubled!';
+    if (timingStatus === 'late') return `⏰ **LATE** — ${coffeeUsed ? 'coffee saved your pay.' : 'pay cut by 50%.'}`;
     return '';
 }
 
@@ -137,16 +137,16 @@ function itemUsageFor({ coffeeUsed, energyDrinkUsed, bonusAmount, timingStatus, 
     const lines = [];
     if (coffeeUsed) {
         lines.push(timingStatus === 'early'
-            ? '☕ Coffee: you arrived early, doubling your base salary.'
-            : '☕ Coffee: guaranteed an on-time arrival and protected your full salary.');
+            ? '☕ Coffee: early arrival, base pay doubled.'
+            : '☕ Coffee: on-time arrival, full pay kept.');
     }
     if (energyDrinkUsed) {
-        lines.push(`⚡ Energy drink: boosted your energy and added 🪙 ${Number(bonusAmount).toLocaleString()}.`);
+        lines.push(`⚡ Energy drink: +🪙 ${Number(bonusAmount).toLocaleString()}.`);
     }
     if (scenarioBonus > 0) {
-        lines.push(`🎲 Scenario payout: ${critical ? 'critical bonus ×2 — ' : ''}🪙 ${Number(scenarioBonus).toLocaleString()}.`);
+        lines.push(`🎲 Scenario bonus: ${critical ? 'critical ×2, ' : ''}🪙 ${Number(scenarioBonus).toLocaleString()}.`);
     }
-    return lines.length ? `**ITEMS & BONUSES:**\n${lines.join('\n')}` : '';
+    return lines.length ? `**BONUSES:**\n${lines.join('\n')}` : '';
 }
 
 /*
@@ -208,31 +208,29 @@ function createWorkSession(userId, channelId, now = Date.now()) {
 
 /* ------------------------------------------------------------------ embeds */
 
-function buildWorkPanelEmbed({ userId, job, level, progress, isMaxRank, nextJob }) {
+function buildWorkPanelEmbed({ userId, job, level, progress, isMaxRank }) {
     const target = job.workRequired || Math.max(1, progress);
     const displayed = isMaxRank ? 0 : Math.min(progress, target);
     const progressLine = isMaxRank
-        ? '`MAXIMUM CLEARANCE HELD`'
+        ? '`MAX RANK`'
         : `\`${createProgressBar(displayed, target)}\` **${displayed}/${target}**`;
     return new EmbedBuilder()
         .setColor(getColor(userId, 0x00d4ff))
-        .setTitle(formatTitle(userId, '◢ SHIFT TERMINAL // READY TO CLOCK IN ◣', 'Work — Ready'))
+        .setTitle(formatTitle(userId, '◢ SHIFT TERMINAL // READY ◣', 'Work — Ready'))
         .setDescription([
             `**${job.icon} ${job.name}**`,
             `> ${job.description}`,
             '',
-            '🎲 Each shift rolls a random situation with success, critical, or mishap outcomes.',
-            'Press **Clock In & Work** below to start your shift.',
-            '',
-            `**PAY RANGE**  base 🪙 ${Number(job.salary).toLocaleString()} + random scenario earnings`,
-            `**PROMOTION MATRIX**  ${progressLine}`
+            'Press **Clock In & Work** to start a random shift.',
+            `**Pay:** 🪙 ${Number(job.salary).toLocaleString()} + bonus`,
+            `**Promotion:** ${progressLine}`
         ].join('\n'))
         .addFields(
             { name: formatFieldName(userId, '◈ Career Level', 'Career Level'), value: `${level + 1}/${jobs.length}`, inline: true },
             { name: formatFieldName(userId, '◈ Base Salary', 'Base Salary'), value: `🪙 ${Number(job.salary).toLocaleString()}`, inline: true },
             { name: formatFieldName(userId, '◈ Cooldown', 'Cooldown'), value: '✅ Ready now', inline: true }
         )
-        .setFooter({ text: isHighTech(userId) ? 'NETQUEL CAREER GRID • press the button to begin your shift' : 'Career System' })
+        .setFooter({ text: isHighTech(userId) ? 'NETQUEL CAREER GRID' : 'Career System' })
         .setTimestamp();
 }
 
@@ -240,29 +238,29 @@ function buildWorkCooldownEmbed(userId, remainingMs, expiresAt) {
     const ready = expiresAt ? formatCooldownExpiry(expiresAt) : formatCooldownExpiry(Date.now() + remainingMs);
     return new EmbedBuilder()
         .setColor(getColor(userId, 0xffa640))
-        .setTitle(formatTitle(userId, '◢ SHIFT LOCKOUT ACTIVE // COOLDOWN ◣', 'Work Cooldown'))
+        .setTitle(formatTitle(userId, '◢ SHIFT COOLDOWN ◣', 'Work Cooldown'))
         .setDescription([
             '⏳ You are on cooldown for **/work**.',
             '',
             `**Ready:** ${ready}`,
-            `**Remaining:** ${Math.max(1, Math.ceil(remainingMs / 1000))} seconds`
+            `**Remaining:** ${Math.max(1, Math.ceil(remainingMs / 1000))}s`
         ].join('\n'))
-        .setFooter({ text: isHighTech(userId) ? 'NETQUEL CAREER GRID • cooldown synced' : 'Career System' })
+        .setFooter({ text: isHighTech(userId) ? 'NETQUEL CAREER GRID' : 'Career System' })
         .setTimestamp();
 }
 
 function buildWorkPromotionEmbed(userId, job, nextJob) {
     return new EmbedBuilder()
         .setColor(getColor(userId, 0xffd166))
-        .setTitle(formatTitle(userId, '◢ PROMOTION CLEARANCE AVAILABLE ◣', 'Promotion Available'))
-        .setDescription(`Your record as **${job.name}** is complete. Submit **/job action:apply** to accept your next assignment: ${nextJob.icon} **${nextJob.name}**.`);
+        .setTitle(formatTitle(userId, '◢ PROMOTION READY ◣', 'Promotion Available'))
+        .setDescription(`Your work as **${job.name}** is complete. Use \`/job action:apply\` to become ${nextJob.icon} **${nextJob.name}**.`);
 }
 
 function buildWorkExpiredEmbed(userId) {
     return new EmbedBuilder()
         .setColor(getColor(userId, 0x778899))
         .setTitle('⏰ SHIFT EXPIRED')
-        .setDescription('This shift offer expired before you clocked in. Run `/work` again to open a fresh shift.');
+        .setDescription('This shift expired. Run `/work` again.');
 }
 
 function buildWorkResultEmbed({
@@ -281,7 +279,6 @@ function buildWorkResultEmbed({
     nextJob,
     isMaxRank,
     progress,
-    wallet,
     lifetimeWorkCount,
     lifetimeWorkEarnings,
     cooldownExpiresAt
@@ -293,35 +290,35 @@ function buildWorkResultEmbed({
     const headline = critical
         ? formatTitle(userId, '◢ CRITICAL SHIFT // JACKPOT ◣', 'Critical Shift!')
         : success
-            ? formatTitle(userId, '◢ ASSIGNMENT COMPLETE // CREDIT LEDGER SYNCED ◣', 'Assignment Complete')
-            : formatTitle(userId, '◢ SHIFT MISHAP // PARTIAL PAY ◣', 'Shift Mishap');
+            ? formatTitle(userId, '◢ SHIFT COMPLETE ◣', 'Shift Complete')
+            : formatTitle(userId, '◢ SHIFT MISHAP ◣', 'Shift Mishap');
     const target = job.workRequired || Math.max(1, progress);
     const displayed = isMaxRank ? 0 : Math.min(progress, target);
     const progressLine = isMaxRank
-        ? '`MAXIMUM CLEARANCE HELD`'
+        ? '`MAX RANK`'
         : `\`${createProgressBar(displayed, target)}\` **${displayed}/${target}**`;
     const promoNote = promotionUnlocked && nextJob
-        ? `\n⚡ **PROMOTION SIGNAL DETECTED** — use \`/job action:apply\` to advance to ${nextJob.icon} **${nextJob.name}**.`
+        ? `\n⚡ **PROMOTION READY** — use \`/job action:apply\` for ${nextJob.icon} **${nextJob.name}**.`
         : '';
     const outcomeLabel = critical ? '🌟 **CRITICAL SUCCESS**' : success ? '✅ **SUCCESS**' : '💥 **MISHAP**';
     const nextShiftLine = cooldownExpiresAt
-        ? `⏳ **Next shift ready:** ${formatCooldownExpiry(cooldownExpiresAt)}`
-        : '⏳ **Next shift ready:** shortly';
+        ? `⏳ **Next shift:** ${formatCooldownExpiry(cooldownExpiresAt)}`
+        : '⏳ **Next shift:** shortly';
 
     const description = [
         `**${scenario.emoji} ${scenario.title}**`,
         `> ${success ? scenario.success : scenario.failure}`,
         '',
         outcomeLabel,
-        `**REWARD DEPOSITED**  \`🪙 +${Number(netPay).toLocaleString()} credits\``,
-        taxAmount > 0 ? `**SLASHDRAGON BANK TAX**  \`🪙 -${Number(taxAmount).toLocaleString()} credits\`` : '',
+        `**Pay:** 🪙 +${Number(netPay).toLocaleString()}`,
+        taxAmount > 0 ? `**Tax:** 🪙 -${Number(taxAmount).toLocaleString()}` : '',
         success && outcome.scenarioBonus > 0
-            ? `**SCENARIO BONUS**  \`🪙 +${Number(outcome.scenarioBonus).toLocaleString()}${critical ? ' (critical ×2)' : ''}\``
+            ? `**Scenario bonus:** 🪙 +${Number(outcome.scenarioBonus).toLocaleString()}${critical ? ' (critical ×2)' : ''}`
             : '',
         !success && outcome.mishapPenalty > 0
-            ? `**MISHAP DEDUCTION**  \`🪙 -${Number(outcome.mishapPenalty).toLocaleString()}\``
+            ? `**Mishap deduction:** 🪙 -${Number(outcome.mishapPenalty).toLocaleString()}`
             : '',
-        `**PROMOTION MATRIX**  ${progressLine}`,
+        `**Promotion:** ${progressLine}`,
         promoNote,
         timingTextFor(timingStatus, coffeeUsed),
         itemUsageFor({
@@ -343,10 +340,9 @@ function buildWorkResultEmbed({
             { name: formatFieldName(userId, '◈ Outcome', 'Outcome'), value: critical ? '🌟 Critical Success' : success ? '✅ Success' : '💥 Mishap', inline: true },
             { name: formatFieldName(userId, '◈ Career Level', 'Career Level'), value: `${level + 1}/${jobs.length}`, inline: true },
             { name: formatFieldName(userId, '◈ Lifetime Assignments', 'Lifetime Assignments'), value: Number(lifetimeWorkCount).toLocaleString(), inline: true },
-            { name: formatFieldName(userId, '◈ Work Revenue', 'Work Revenue'), value: `🪙 ${Number(lifetimeWorkEarnings).toLocaleString()}`, inline: true },
-            { name: formatFieldName(userId, '◈ Wallet Node', 'Wallet'), value: `🪙 ${Number(wallet).toLocaleString()}`, inline: false }
+            { name: formatFieldName(userId, '◈ Work Revenue', 'Work Revenue'), value: `🪙 ${Number(lifetimeWorkEarnings).toLocaleString()}`, inline: true }
         )
-        .setFooter({ text: isHighTech(userId) ? 'NETQUEL CAREER GRID • Assignment telemetry verified' : 'Career System' })
+        .setFooter({ text: isHighTech(userId) ? 'NETQUEL CAREER GRID' : 'Career System' })
         .setTimestamp();
 }
 
@@ -501,7 +497,6 @@ function performWork(sessionId, userId, now = Date.now(), botUserId = null) {
             nextJob: promotionUnlocked ? jobs[level + 1] : null,
             isMaxRank,
             progress: user.jobWorkProgress,
-            wallet: user.wallet,
             lifetimeWorkCount: user.lifetimeWorkCount,
             lifetimeWorkEarnings: user.lifetimeWorkEarnings,
             cooldownExpiresAt: getCooldown(userId, 'work')
@@ -568,7 +563,7 @@ module.exports = {
 
         const session = createWorkSession(userId, interaction.channelId);
         return interaction.editReply({
-            embeds: [buildWorkPanelEmbed({ userId, job, level, progress, isMaxRank, nextJob: nextRank })],
+            embeds: [buildWorkPanelEmbed({ userId, job, level, progress, isMaxRank })],
             components: [buildButtonRow(session.sessionId)]
         });
     },

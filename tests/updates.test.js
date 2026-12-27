@@ -14,7 +14,6 @@ const db = require('../database');
 
 const swearJar = require('../systems/economy/swearJar');
 const swearCommand = require('../commands/swear');
-const swearLeaderboardCommand = require('../commands/swear-leaderboard');
 const yearlyCommand = require('../commands/yearly-recap');
 const yearlyRecap = require('../systems/leveling/yearlyRecap');
 const weeklyXp = require('../systems/leveling/weeklyXp');
@@ -282,13 +281,6 @@ test('/swear command: mods can add/remove, non-mods are refused, inputs validate
     await swearCommand.execute(board.payload);
     assert.match(board.calls.find(c => c.via === 'reply').body.embeds[0].toJSON().title, /SWEAR JAR LEADERBOARD/);
 
-    const adminBoard = makeInteraction({ userId: OWNER, options: {}, client });
-    await swearLeaderboardCommand.execute(adminBoard.payload);
-    assert.match(adminBoard.calls.find(c => c.via === 'reply').body.embeds[0].toJSON().title, /SWEAR JAR LEADERBOARD/);
-
-    const nonAdminBoard = makeInteraction({ userId: T1, client });
-    await swearLeaderboardCommand.execute(nonAdminBoard.payload);
-    assert.match(nonAdminBoard.calls.find(c => c.via === 'reply').body.content, /restricted to administrators/i);
 });
 
 // ------------------------------------------------------------------ 3. Capsules any channel
@@ -508,30 +500,90 @@ test('yearly recap: yearly tracking, embed (no swear stats), card render, DMs, d
 
 // ------------------------------------------------------------------ 5. Welcome embed
 
-test('welcome embed: username, avatar, welcome message, server name and member count', () => {
+test('welcome messages: old text inside a simple embed only', () => {
+    const oldText = '🤖 New user detected: Tester. Welcome to the network. We now have 1,234 members.\n🏠 Server: **Dragon Guild**';
+    const embed = welcome.buildWelcomeEmbed(oldText).toJSON();
+    assert.equal(embed.description, oldText);
+    assert.equal(embed.title, undefined);
+    assert.ok(!embed.fields || embed.fields.length === 0);
+    assert.equal(embed.author, undefined);
+    assert.equal(embed.thumbnail, undefined);
+    assert.equal(embed.image, undefined);
+    assert.equal(embed.footer, undefined);
+    assert.equal(welcome.name, 'guildMemberAdd');
+});
+
+test('join flow: DM boot ends with cleared text, card channel is plain text and feeds get message-only embeds', async () => {
+    const sent = { card: [], messages: [], dm: [] };
+    const edits = [];
+    const dmMessage = {
+        edit: async payload => { edits.push(payload); return dmMessage; },
+        createMessageComponentCollector: () => ({ on: () => {} })
+    };
+    const makeChannel = (id, bucket) => ({
+        id,
+        send: async payload => { bucket.push(payload); return { react: async () => {} }; }
+    });
+    const channels = new Map([
+        ['1504365032320798841', makeChannel('1504365032320798841', sent.card)],
+        ['1504365032320798844', makeChannel('1504365032320798844', sent.messages)],
+        ['1504365034216624192', makeChannel('1504365034216624192', sent.messages)]
+    ]);
     const member = {
         id: T1,
         displayName: 'Tester',
-        user: { id: T1, username: 'tester', displayAvatarURL: () => 'https://cdn.example/avatar.png' },
-        guild: { name: 'Dragon Guild', memberCount: 1234 }
+        user: { id: T1, username: 'tester', displayName: 'Tester', displayAvatarURL: () => null },
+        guild: {
+            name: 'Dragon Guild',
+            memberCount: 1234,
+            channels: { cache: channels, fetch: async () => null }
+        },
+        roles: { add: async () => {} },
+        createDM: async () => ({
+            send: async payload => { sent.dm.push(payload); return dmMessage; }
+        }),
+        client: { guilds: { cache: { first: () => null } }, channels: { cache: new Map() } }
     };
-    const embed = welcome.buildWelcomeEmbed(member, 'Welcome **Tester** to **Dragon Guild**!', { cardName: 'welcome.png' }).toJSON();
-    assert.match(embed.title, /WELCOME/);
-    assert.match(embed.description, /Welcome \*\*Tester\*\* to \*\*Dragon Guild\*\*/);
-    assert.equal(embed.author.name, 'Tester');
-    assert.equal(embed.author.icon_url, 'https://cdn.example/avatar.png');
-    assert.equal(embed.thumbnail.url, 'https://cdn.example/avatar.png');
-    assert.equal(embed.image.url, 'attachment://welcome.png');
-    const fields = Object.fromEntries(embed.fields.map(f => [f.name, f.value]));
-    assert.match(fields['👤 Member'], /<@upd-test-u1>/);
-    assert.match(fields['👤 Member'], /tester/);
-    assert.match(fields['🏠 Server'], /Dragon Guild/);
-    assert.match(fields['👥 Member Count'], /#1,234/);
-    assert.match(embed.footer.text, /Dragon Guild/);
+    const realSetTimeout = global.setTimeout;
+    global.setTimeout = fn => { fn(); return 0; };
+    try {
+        await welcome.execute(member);
+    } finally {
+        global.setTimeout = realSetTimeout;
+    }
 
-    const plain = welcome.buildWelcomeEmbed(member, 'Hi!').toJSON();
-    assert.equal(plain.image, undefined);
-    assert.equal(welcome.name, 'guildMemberAdd');
+    // Card channel: old plain text + image, no embed.
+    assert.equal(sent.card.length, 1);
+    assert.match(sent.card[0].content, /⚡ Welcome \*\*Tester\*\* to \*\*Dragon Guild\*\*!/);
+    assert.equal(sent.card[0].files[0].name, 'welcome.png');
+    assert.equal(sent.card[0].embeds, undefined);
+
+    // Welcome channels: exactly the old message text inside an embed, nothing else.
+    assert.equal(sent.messages.length, 2);
+    for (const payload of sent.messages) {
+        assert.equal(payload.content, undefined);
+        const embed = payload.embeds[0].toJSON();
+        assert.equal(embed.title, undefined);
+        assert.equal(embed.author, undefined);
+        assert.equal(embed.thumbnail, undefined);
+        assert.equal(embed.footer, undefined);
+        assert.ok(!embed.fields || embed.fields.length === 0);
+        assert.match(embed.description, /Tester/);
+        assert.match(embed.description, /1,234/);
+        assert.match(embed.description, /🏠 Server: \*\*Dragon Guild\*\*/);
+    }
+
+    // DM: boot stages are text, final panel clears the text and adds the embed/button.
+    assert.ok(sent.dm.length >= 1);
+    const stageEdits = edits.slice(0, -1);
+    assert.ok(stageEdits.length >= 3);
+    assert.ok(stageEdits.every(edit => typeof edit.content === 'string' && edit.content.length > 0));
+    assert.ok(stageEdits.every(edit => Array.isArray(edit.embeds) && edit.embeds.length === 0));
+    const finalEdit = edits[edits.length - 1];
+    assert.equal(finalEdit.content, null);
+    assert.equal(finalEdit.embeds.length, 1);
+    assert.match(finalEdit.embeds[0].toJSON().title, /ACCESS GRANTED/);
+    assert.equal(finalEdit.components.length, 1);
 });
 
 // ------------------------------------------------------------------ 6. Interactive /work
@@ -603,8 +655,9 @@ test('/work: button panel, single payout, owner-only click, double-click guard, 
     assert.ok(resultUpdate, 'result is painted into the panel');
     const resultEmbed = resultUpdate.body.embeds[0].toJSON();
     assert.ok(!/COOLDOWN/.test(resultEmbed.title), 'result embed, not a cooldown refusal');
-    assert.match(resultEmbed.description, /Next shift ready/);
+    assert.match(resultEmbed.description, /Next shift/);
     assert.match(resultEmbed.description, /<t:\d+:R>/);
+    assert.ok(!resultEmbed.fields.some(f => /wallet/i.test(f.name)), 'wallet node field removed');
     assert.equal(resultUpdate.body.components[0].toJSON().components[0].disabled, true);
 
     const afterFirst = getUser(T1);
@@ -672,12 +725,13 @@ test('mention watcher: every qualifying user triggers slash keywords with no loc
     db.prepare("DELETE FROM ping_subscriptions WHERE userId = ? AND command = 'slash'").run(OWNER);
     const nowIso = new Date().toISOString();
     if (ownerSnapshot) {
-        db.prepare('UPDATE users SET lastSeenAt = ? WHERE userId = ?').run(nowIso, OWNER);
+        // Neutral schedule so the test gives the same result at any hour.
+        db.prepare('UPDATE users SET wakeTime = ?, sleepTime = ?, lastSeenAt = ? WHERE userId = ?').run('00:00', '00:00', nowIso, OWNER);
     } else {
         db.prepare("INSERT OR IGNORE INTO users (userId, wallet, bank, mining_bank, timezone, wakeTime, sleepTime, lastSeenAt) VALUES (?, 0, 0, 0, '0', '00:00', '00:00', ?)").run(OWNER, nowIso);
     }
 
-    const fakeMessage = (id, authorId, content, mentionedUsers = []) => {
+    const fakeMessage = (id, authorId, content, mentionedUsers = [], { channelId = null, repliedUser = null, referencedAuthor = null } = {}) => {
         const replies = [];
         const reactions = [];
         return {
@@ -685,10 +739,18 @@ test('mention watcher: every qualifying user triggers slash keywords with no loc
             reactions,
             msg: {
                 id,
+                channelId,
                 guild: { id: 'upd-test-guild' },
                 author: { id: authorId, bot: false },
-                channel: { name: 'general', messages: { fetch: async () => null } },
-                mentions: { users: mentionedUsers.map(uid => ({ id: uid })), repliedUser: null },
+                channel: {
+                    name: 'general',
+                    messages: {
+                        cache: new Map(),
+                        fetch: async () => (referencedAuthor ? { author: { id: referencedAuthor } } : null)
+                    }
+                },
+                reference: referencedAuthor ? { messageId: `ref-${id}` } : null,
+                mentions: { users: mentionedUsers.map(uid => ({ id: uid })), repliedUser: repliedUser ? { id: repliedUser } : null },
                 content,
                 client: { channels: { cache: new Map(), fetch: async () => null }, guilds: { cache: { first: () => null } } },
                 reply: async payload => { replies.push(payload); return { delete: async () => {} }; },
@@ -725,6 +787,24 @@ test('mention watcher: every qualifying user triggers slash keywords with no loc
     await mentionWatcher.execute(watched.msg);
     assert.equal(watched.replies.length, 0);
     assert.deepEqual(watched.reactions, ['👀']);
+
+    // Replying to the owner's message already notifies him — no extra ping.
+    const replyKeyword = fakeMessage('upd-test-m-reply-kw', A, 'slash', [], { repliedUser: OWNER });
+    await mentionWatcher.execute(replyKeyword.msg);
+    assert.equal(replyKeyword.replies.length, 0);
+    const replyMention = fakeMessage('upd-test-m-reply-mention', A, `<@${OWNER}> slash`, [OWNER], { repliedUser: OWNER });
+    await mentionWatcher.execute(replyMention.msg);
+    assert.equal(replyMention.replies.length, 0);
+    // Fallback when mentions.repliedUser is absent but the reference is present.
+    const replyFallback = fakeMessage('upd-test-m-reply-fallback', A, 'slash', [], { referencedAuthor: OWNER });
+    await mentionWatcher.execute(replyFallback.msg);
+    assert.equal(replyFallback.replies.length, 0);
+
+    // Counting channel: mention pings, replies and reactions are disabled.
+    const counting = fakeMessage('upd-test-m-counting', A, 'slay', [OWNER], { channelId: '1548362129713930355' });
+    await mentionWatcher.execute(counting.msg);
+    assert.equal(counting.replies.length, 0);
+    assert.deepEqual(counting.reactions, []);
 });
 
 // ------------------------------------------------------------------ 8. Weekly XP leaderboard
@@ -894,7 +974,6 @@ test('database tables, command listing and interaction wiring are in place', () 
 
     const commandsList = fs.readFileSync(require.resolve('../commands/commands-list'), 'utf8');
     assert.match(commandsList, /'\/swear'/);
-    assert.match(commandsList, /'\/swear-leaderboard'/);
     assert.match(commandsList, /'\/yearly-recap'/);
 
     const indexSource = fs.readFileSync(require.resolve('../index'), 'utf8');

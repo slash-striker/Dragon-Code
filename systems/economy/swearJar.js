@@ -105,7 +105,7 @@ function getSwearTotal() {
     return Number(row?.total || 0);
 }
 
-/* Shared visually styled leaderboard embed (used by /swear and /swear-leaderboard). */
+/* Visually styled leaderboard embed used by the /swear leaderboard action. */
 function buildSwearLeaderboardEmbed(rows = [], { total = null } = {}) {
     const medals = ['🥇', '🥈', '🥉'];
     const maxCount = Math.max(1, ...rows.map(row => Number(row.count) || 0));

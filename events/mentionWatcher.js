@@ -9,6 +9,9 @@ const OWNER_USER_ID = '1466461677783351447';
 const TARGET_USER_ID = '1505829367631183963';
 const LIGHT_USER_ID = '1543876836209991682';
 
+/* Channels where mention/summon pings are fully disabled (e.g. the counting channel). */
+const DISABLED_CHANNEL_IDS = new Set(['1548362129713930355']);
+
 /*
  * Keyword triggers — mention any of these words (or a one-letter typo of
  * them, e.g. "salshy" for "slashy") and the OWNER USER is pinged with a
@@ -827,6 +830,9 @@ module.exports = {
                 return;
             }
 
+            // Counting channel: summon/mention pings are off (quote logging above still works).
+            if (DISABLED_CHANNEL_IDS.has(message.channelId)) return;
+
             // 👀 reaction whenever the target user is mentioned — always, and alone.
             if (targetPinged) {
                 message.react('👀').catch(() => {});
@@ -842,9 +848,21 @@ module.exports = {
              * conversation, so it must not summon him, must not answer with a
              * panel, and must not burn the pinger's spam allowance.
              */
-            const repliedUserId = message.mentions?.repliedUser?.id ?? null;
-            const ownerPinged = mentionedUserIds.includes(OWNER_USER_ID) && repliedUserId !== OWNER_USER_ID;
-            const lightPinged = mentionedUserIds.includes(LIGHT_USER_ID) && repliedUserId !== LIGHT_USER_ID;
+            // Reply target: mentions.repliedUser is preferred, with a fetch
+            // fallback for clients/API payloads where referenced_message is absent.
+            let repliedUserId = message.mentions?.repliedUser?.id ?? null;
+            if (!repliedUserId && message.reference?.messageId) {
+                const refId = message.reference.messageId;
+                const cached = message.channel?.messages?.cache?.get?.(refId);
+                const referenced = cached || await message.channel?.messages?.fetch?.(refId).catch(() => null);
+                repliedUserId = referenced?.author?.id ?? null;
+            }
+            const replyToOwner = repliedUserId === OWNER_USER_ID;
+            const replyToLight = repliedUserId === LIGHT_USER_ID;
+            // A reply already notifies the replied-to user, so never add a
+            // separate mention or keyword ping on top of it.
+            const ownerPinged = mentionedUserIds.includes(OWNER_USER_ID) && !replyToOwner;
+            const lightPinged = mentionedUserIds.includes(LIGHT_USER_ID) && !replyToLight;
 
             const slashKeyword = findKeyword(message.content);
             const lightKeyword = findKeyword(message.content, UNIQUE_LIGHT_KEYWORDS, [], { exactOnly: true });
@@ -868,7 +886,7 @@ module.exports = {
              * even while he is online. Fully silenced only via
              * /toggle-ping ping:slash (the 👀 reaction above still fires).
              */
-            if (slashActive) {
+            if (slashActive && !replyToOwner) {
                 // Direct mention of the owner → "he will be here momentarily".
                 if (ownerPinged) {
                     const state = await getSleepState(message.client);
@@ -888,7 +906,7 @@ module.exports = {
                     }).catch(() => {});
                     return;
                 }
-            } else if (message.author.id !== OWNER_USER_ID && ownerWantsSummon) {
+            } else if (message.author.id !== OWNER_USER_ID && !replyToOwner && ownerWantsSummon) {
                 console.log(
                     '[slash-ping] muted — suppressed a trigger in #' + (message.channel?.name ?? message.channelId)
                 );
@@ -901,7 +919,7 @@ module.exports = {
              * typos) ping him.
              */
             // Light never summons himself, and nothing pings him during his own sleep window.
-            if (lightActive) {
+            if (lightActive && !replyToLight) {
                 if (lightPinged) {
                     await message.reply({
                         content: buildMomentaryPanel(null, LIGHT_USER_ID),
@@ -916,7 +934,7 @@ module.exports = {
                         allowedMentions: { users: [LIGHT_USER_ID], parse: [] },
                     }).catch(() => {});
                 }
-            } else if (message.author.id !== LIGHT_USER_ID && lightWantsSummon) {
+            } else if (message.author.id !== LIGHT_USER_ID && !replyToLight && lightWantsSummon) {
                 console.log(
                     '[light-ping] muted — suppressed a trigger in #' + (message.channel?.name ?? message.channelId)
                 );

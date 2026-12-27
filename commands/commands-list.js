@@ -103,7 +103,6 @@ const COMMAND_CATEGORIES = {
             { name: '/jailed', desc: '[ADMIN ONLY] Jails users' },
             { name: '/admin', desc: '[ADMIN ONLY] Manage mining and economy state' },
             { name: '/staff-information', desc: '[ADMIN ONLY] Staff Embed' },
-            { name: '/swear-leaderboard', desc: '[ADMIN ONLY] Swear jar leaderboard' },
             { name: '/yearly-recap', desc: '[ADMIN ONLY] Preview, DM, or configure the annual member recap' },
             { name: '/ping', desc: 'Check bot and API latency' }
         ]

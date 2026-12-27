@@ -322,39 +322,13 @@ async function getChannel(guild, channelId) {
 }
 
 /*
- * Join message embed — used for the welcome card post and every configured
- * welcome channel. Includes the member's username + avatar, the welcome
- * message, server name and the current member count.
+ * Welcome-channel embed: the same text the bot posted before, just inside an
+ * embed. No extra title, fields, avatar or footer are added.
  */
-function buildWelcomeEmbed(member, welcomeText, { cardName = null } = {}) {
-    const username = member?.user?.username || member?.displayName || 'New member';
-    const displayName = member?.displayName || member?.user?.globalName || username;
-    const avatarUrl = member?.user?.displayAvatarURL?.({ extension: 'png', size: 256 }) || null;
-    const serverName = member?.guild?.name || 'Server';
-    const memberCount = Number(member?.guild?.memberCount || 0);
-
-    const embed = new EmbedBuilder()
+function buildWelcomeEmbed(welcomeText) {
+    return new EmbedBuilder()
         .setColor(0x00d4ff)
-        .setTitle('🎉 WELCOME TO THE NETWORK')
-        .setDescription(welcomeText || `Welcome **${displayName}** to **${serverName}**!`)
-        .addFields(
-            {
-                name: '👤 Member',
-                value: `${member?.user?.id ? `<@${member.user.id}>\n` : ''}**${username}**`,
-                inline: true
-            },
-            { name: '🏠 Server', value: `**${serverName}**`, inline: true },
-            { name: '👥 Member Count', value: `**#${memberCount.toLocaleString()}**`, inline: true }
-        )
-        .setFooter({ text: `${serverName} • Welcome aboard` })
-        .setTimestamp();
-
-    if (avatarUrl) {
-        embed.setThumbnail(avatarUrl);
-        embed.setAuthor({ name: displayName, iconURL: avatarUrl });
-    }
-    if (cardName) embed.setImage(`attachment://${cardName}`);
-    return embed;
+        .setDescription(welcomeText || 'Welcome to the server!');
 }
 
 module.exports = {
@@ -396,6 +370,7 @@ module.exports = {
                 };
                 const memberTag = `**${profileName}**`;
                 const memberCount = (member.guild.memberCount ?? 0).toLocaleString();
+                const avatarUrl = member.user?.displayAvatarURL?.({ extension: 'png', size: 256 }) ?? null;
 
                 const bootLines = [
                     '⚙️  kernel ............... ONLINE',
@@ -405,53 +380,52 @@ module.exports = {
                     '🌌  gateway ............. UNLOCKED'
                 ];
 
-                const stages = [
-                    {
-                        delay: 800,
-                        build: () => `⚡ **INCOMING TRANSMISSION // ${serverName}**\n\n> \`establishing secure channel to ${profileName}...\`\n\n${bar(0.1)}`
-                    },
-                    {
-                        delay: 900,
-                        build: () => `⚡ **INCOMING TRANSMISSION // ${serverName}**\n\n> \`boot sequence initiated...\`\n\n${bootLines.slice(0, 2).join('\n')}\n\n${bar(0.4)}`
-                    },
-                    {
-                        delay: 900,
-                        build: () => `⚡ **INCOMING TRANSMISSION // ${serverName}**\n\n> \`boot sequence 62%...\`\n\n${bootLines.slice(0, 4).join('\n')}\n\n${bar(0.72)}`
-                    },
-                    {
-                        delay: 0,
-                        build: () => null // final embed handled below
-                    }
- ];
+                const stageText = (percent, lines, note) =>
+                    `⚡ **INCOMING TRANSMISSION // ${serverName}**\n\n` +
+                    `> \`${note}\`\n\n` +
+                    (lines.length ? `${lines.map(line => `\`${line}\``).join('\n')}\n\n` : '') +
+                    bar(percent);
 
-                const finalBuild = () => ({
-                    embeds: [new EmbedBuilder()
+                const stages = [
+                    { delay: 650, text: stageText(0.12, [], 'establishing secure channel...') },
+                    { delay: 850, text: stageText(0.38, bootLines.slice(0, 2), 'boot sequence initiated...') },
+                    { delay: 850, text: stageText(0.68, bootLines.slice(0, 4), 'loading profile modules...') },
+                    { delay: 850, text: stageText(1, bootLines, 'all systems ready.') }
+                ];
+
+                const finalBuild = () => {
+                    const embed = new EmbedBuilder()
                         .setColor(0x00d4ff)
                         .setTitle('🚀 ACCESS GRANTED // WELCOME ABOARD')
                         .setDescription(
                             `> \`STATUS\` ......... \`🟢 ONLINE\`\n` +
                             `> \`OPERATIVE\` ...... ${memberTag}\n` +
-                            `> \`NODE #\` ......... \`${memberCount}\`\n` +
+                            `> \`MEMBER #\` ....... \`${memberCount}\`\n` +
                             `> \`SERVER\` ......... \`${serverName}\`\n\n` +
-                            'Your connection is live. The network is yours to explore.')
+                            'Your connection is live. Welcome to the community!')
                         .addFields(
-                            { name: '🎯 First Missions', value: '📖 Read `/server-rules`\n✅ Complete verification\n🎮 Check `/commands-list`', inline: true },
-                            { name: '💎 Start Earning', value: '🪙 `/daily` for streak rewards\n⛏️ `/mine` for ore & credits\n🎣 `/fish` the neon waters', inline: true }
+                            { name: '🎯 First steps', value: '✅ Complete verification\n📜 Follow the server rules\n🎮 Browse `/commands-list`', inline: true },
+                            { name: '💎 Start earning', value: '🪙 `/daily` — streak rewards\n⛏️ `/mine` — ore & credits\n🎣 `/fish` — neon waters', inline: true }
                         )
-                        .setFooter({ text: `${serverName} · orientation uplink v2` })
-                        .setTimestamp()],
-                    components: [new ActionRowBuilder().addComponents(
-                        new ButtonBuilder().setCustomId('welcome:restart').setLabel('Replay Boot Sequence').setEmoji('🔄').setStyle(ButtonStyle.Primary)
-                    )]
-                });
+                        .setFooter({ text: `${serverName} • orientation uplink` })
+                        .setTimestamp();
+                    if (avatarUrl) embed.setThumbnail(avatarUrl);
+                    return {
+                        content: null, // clear the boot text so it does not sit above the panel
+                        embeds: [embed],
+                        components: [new ActionRowBuilder().addComponents(
+                            new ButtonBuilder().setCustomId('welcome:restart').setLabel('Replay Boot Sequence').setEmoji('🔄').setStyle(ButtonStyle.Primary)
+                        )]
+                    };
+                };
 
-                const message = await withRetry(() => dm.send({ content: stages[0].build() }));
+                const message = await withRetry(() => dm.send({ content: stages[0].text }));
                 try {
                     for (const stage of stages.slice(1)) {
                         await sleep(stage.delay);
-                        await message.edit({ content: stage.build() });
+                        await message.edit({ content: stage.text, embeds: [], components: [] });
                     }
-                    await sleep(900);
+                    await sleep(700);
                     await message.edit(finalBuild());
                 } catch (error) {
                     // Rate limit or DM hiccup mid-animation — land on the final panel.
@@ -459,9 +433,9 @@ module.exports = {
                 }
 
                 const runAnimation = async () => {
-                    for (const stage of stages.slice(0, 3)) {
-                        await message.edit({ content: stage.build() }).catch(() => {});
-                        await sleep(stage.delay || 800);
+                    for (const stage of stages) {
+                        await message.edit({ content: stage.text, embeds: [], components: [] }).catch(() => {});
+                        await sleep(stage.delay || 650);
                     }
                     await message.edit(finalBuild()).catch(() => {});
                 };
@@ -488,21 +462,18 @@ module.exports = {
                 console.warn('Welcome card render failed:', error.message);
                 return null;
             });
-            const memberCountText = Number(member.guild.memberCount || 0).toLocaleString();
-            const cardWelcomeText = `⚡ Welcome **${profileName}** to **${serverName}**! You are member **#${memberCountText}**.`;
+            const cardWelcomeText = `⚡ Welcome **${profileName}** to **${serverName}**!`;
             try {
                 if (cardBuffer) {
                     const sent = await withRetry(() => cardChannel.send({
-                        embeds: [buildWelcomeEmbed(member, cardWelcomeText, { cardName: 'welcome.png' })],
+                        content: cardWelcomeText,
                         files: [{ attachment: cardBuffer, name: 'welcome.png' }]
                     }));
                     for (const emoji of ['👋', '👍', '🔥', '🎉']) {
                         await sent.react(emoji).catch(() => {});
                     }
                 } else {
-                    await withRetry(() => cardChannel.send({
-                        embeds: [buildWelcomeEmbed(member, cardWelcomeText)]
-                    }));
+                    await withRetry(() => cardChannel.send({ content: cardWelcomeText }));
                 }
             } catch (error) {
                 // A dead DNS/socket must not swallow the rest of the greeting.
@@ -522,7 +493,7 @@ module.exports = {
                 }
                 try {
                     await withRetry(() => channel.send({
-                        embeds: [buildWelcomeEmbed(member, welcomeMessage)]
+                        embeds: [buildWelcomeEmbed(welcomeMessage)]
                     }));
                 } catch (error) {
                     console.warn(`Welcome message could not be posted to ${channelId}: ${error.message}`);
