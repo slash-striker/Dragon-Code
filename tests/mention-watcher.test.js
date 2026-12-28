@@ -17,3 +17,11 @@ test('mention watcher: real keywords and longer typos still summon', () => {
     // A one-edit typo of a longer keyword still matches.
     assert.ok(watcher.findKeyword('strikerq'));
 });
+
+test('mention watcher: multi-word keywords like "no gf" still summon', () => {
+    assert.strictEqual(watcher.findKeyword('no gf'), 'no gf');
+    assert.strictEqual(watcher.findKeyword('bro has no girlfriend lol'), 'no girlfriend');
+    assert.strictEqual(watcher.findKeyword('ur the one with no gf'), 'the one with no gf');
+    assert.strictEqual(watcher.findKeyword('no_gf'), 'no gf');
+    assert.strictEqual(watcher.findKeyword('just a normal sentence'), null);
+});
