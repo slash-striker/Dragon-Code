@@ -346,21 +346,7 @@ const UNIQUE_LIGHT_KEYWORDS = [...new Set(LIGHT_KEYWORDS.map(keyword => keyword.
  * sentences can't summon him).
  */
 const PHRASES = ['help me', 'are you there', 'need slash', 'summon slash', 'where is slash', 'I need help', 'someone help me', 'pls delete', 'scam links', 'scam link', 'scam photos', 'scam image'];
-
-/*
- * Multi-word keywords ("no gf", "the one with no girlfriend", "no_gf"…) must
- * match as consecutive phrases too. Single-word matching alone never sees
- * them, because message text is split into words first. Fold every keyword
- * with two or more words into the phrase list so it fires exactly as typed.
- */
-function keywordToPhrase(keyword) {
-    return keyword.toLowerCase().match(/[a-z]+/g)?.join(' ') ?? '';
-}
-const KEYWORD_PHRASES = UNIQUE_KEYWORDS
-    .concat(UNIQUE_LIGHT_KEYWORDS)
-    .map(keywordToPhrase)
-    .filter(phrase => phrase.includes(' '));
-const UNIQUE_PHRASES = [...new Set(PHRASES.map(phrase => phrase.toLowerCase()).concat(KEYWORD_PHRASES))];
+const UNIQUE_PHRASES = [...new Set(PHRASES.map(phrase => phrase.toLowerCase()))];
 
 /*
  * 📦 Panels are PLAIN TEXT now — no embeds — so they stay small and don't
