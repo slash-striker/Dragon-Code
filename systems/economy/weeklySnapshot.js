@@ -1,7 +1,7 @@
 /*
  * Weekly snapshot — "the week in Dragon Economy".
  *
- * Posted every Sunday night by the economy scheduler: credits moved, the
+ * Posted once a week (Monday 00:00-00:59 UTC window) by the economy scheduler: credits moved, the
  * richest player, the most-robbed regular, the biggest fish, the strongest
  * mining guild, the top dragon, the good-vs-evil standings and the bounty
  * pool. Everything is a cheap aggregate query and every query is wrapped so a
@@ -37,6 +37,34 @@ function metaSet(key, value) {
     }
 }
 
+/*
+ * Atomically claim the week's "posted" stamp before sending. INSERT OR IGNORE
+ * only inserts when the key is absent, so two overlapping ticks (or two bot
+ * processes on the same database) cannot both win. Returns 'claimed',
+ * 'exists' (another caller got there first) or 'error' (the write failed —
+ * the caller does not send, so a broken database means a missed post rather
+ * than spam; the next tick retries).
+ */
+function claimSnapshotStamp(key, value) {
+    try {
+        const info = db.prepare('INSERT OR IGNORE INTO bot_meta (key, value) VALUES (?, ?)')
+            .run(key, String(value));
+        return info.changes === 1 ? 'claimed' : 'exists';
+    } catch (error) {
+        console.error('Snapshot meta claim failed:', error.message);
+        return 'error';
+    }
+}
+
+/* Release a claim whose send failed so the next tick can retry. */
+function releaseSnapshotStamp(key, value) {
+    try {
+        db.prepare('DELETE FROM bot_meta WHERE key = ? AND value = ?').run(key, String(value));
+    } catch (error) {
+        console.error('Snapshot meta release failed:', error.message);
+    }
+}
+
 function getSnapshotChannel() {
     return metaGet('snapshot:channel') || SNAPSHOT_CHANNEL_DEFAULT;
 }
@@ -60,6 +88,27 @@ function seasonKey(date = new Date()) {
     return `${date.getUTCFullYear()}-Q${Math.floor(date.getUTCMonth() / 3) + 1}`;
 }
 
+/*
+ * The snapshot window is Monday 00:00-00:59 UTC. Inside it the report covers
+ * the week that ended at the Monday 00:00 boundary, so the week label and the
+ * "posted" stamp must use that same boundary. Using weekKey(now - 1) at, say,
+ * Monday 00:30 gave the NEW ISO week (Monday is still Monday), which never
+ * matched the stamp written for the week that just ended — the due check
+ * stayed true for the whole hour and let the snapshot post again.
+ */
+function snapshotWindowEnd(now = Date.now()) {
+    const date = new Date(now);
+    if (date.getUTCDay() === 1 && date.getUTCHours() === 0) {
+        return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+    }
+    return now;
+}
+
+/* Week key that a snapshot taken at `now` reports (and stamps). */
+function reportWeek(now = Date.now()) {
+    return weekKey(new Date(snapshotWindowEnd(now) - 1));
+}
+
 function safeGet(sql, params = []) {
     try {
         return db.prepare(sql).get(...params) || null;
@@ -77,10 +126,7 @@ function safeAll(sql, params = []) {
 }
 
 function buildWeeklySnapshot(now = Date.now()) {
-    const snapshotDate = new Date(now);
-    const end = snapshotDate.getUTCDay() === 1 && snapshotDate.getUTCHours() === 0
-        ? Date.UTC(snapshotDate.getUTCFullYear(), snapshotDate.getUTCMonth(), snapshotDate.getUTCDate())
-        : now;
+    const end = snapshotWindowEnd(now);
     const since = end - WEEK_MS;
     const sinceIso = new Date(since).toISOString();
 
@@ -277,8 +323,9 @@ function buildSnapshotEmbed(snapshot) {
  * throwing whenever the channel is unavailable or the week already went out.
  */
 async function postWeeklySnapshot(client, now = Date.now()) {
-    const week = buildWeeklySnapshot(now).week;
-    if (metaGet(`snapshot:posted:${week}`)) {
+    const week = reportWeek(now);
+    const stampKey = `snapshot:posted:${week}`;
+    if (metaGet(stampKey)) {
         return { ok: false, message: `The ${week} snapshot was already posted.`, week };
     }
 
@@ -292,30 +339,45 @@ async function postWeeklySnapshot(client, now = Date.now()) {
         return { ok: false, message: 'The snapshot channel is unavailable.', week };
     }
 
-    const snapshot = buildWeeklySnapshot(now);
-    const payload = buildSnapshotEmbed(snapshot);
-    const embed = new EmbedBuilder()
-        .setColor(0xffaa00)
-        .setTitle(payload.title)
-        .setDescription(payload.description)
-        .setFooter({ text: `Week ${week} • Dragon Economy Core` })
-        .setTimestamp();
-    if (payload.fields.length) embed.addFields(payload.fields);
+    /*
+     * Claim the stamp BEFORE sending. The old check → send → write order let
+     * two overlapping ticks (or two bot processes on the same database) both
+     * pass the check and post the same week twice. The claim is atomic, so
+     * only one caller sends.
+     */
+    const claim = claimSnapshotStamp(stampKey, now);
+    if (claim === 'exists') {
+        return { ok: false, message: `The ${week} snapshot was already posted.`, week };
+    }
+    if (claim !== 'claimed') {
+        return { ok: false, message: `Could not save the ${week} snapshot stamp — will retry on the next tick.`, week };
+    }
 
+    /* Any failure after the claim releases it so the next tick can retry. */
     try {
+        const snapshot = buildWeeklySnapshot(now);
+        const payload = buildSnapshotEmbed(snapshot);
+        const embed = new EmbedBuilder()
+            .setColor(0xffaa00)
+            .setTitle(payload.title)
+            .setDescription(payload.description)
+            .setFooter({ text: `Week ${week} • Dragon Economy Core` })
+            .setTimestamp();
+        if (payload.fields.length) embed.addFields(payload.fields);
         await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
     } catch (error) {
+        releaseSnapshotStamp(stampKey, now);
         return { ok: false, message: `Could not post the snapshot: ${error.message}`, week };
     }
 
-    metaSet(`snapshot:posted:${week}`, String(now));
     return { ok: true, message: `Posted the ${week} snapshot.`, week };
 }
 
-/* Monday 00:00 UTC reset boundary; report the week that just ended. */
-function isSnapshotDue(now = Date.now(), date = new Date(now)) {
-    if (date.getUTCDay() !== 1 || date.getUTCHours() !== 0 || date.getUTCMinutes() > 59) return false;
-    return !metaGet(`snapshot:posted:${weekKey(new Date(date.getTime() - 1))}`);
+/* Monday 00:00-00:59 UTC reset window; report the week that just ended. */
+function isSnapshotDue(now = Date.now()) {
+    const date = new Date(now);
+    if (date.getUTCDay() !== 1 || date.getUTCHours() !== 0) return false;
+    return !metaGet(`snapshot:posted:${reportWeek(now)}`);
 }
 
 module.exports = {
@@ -325,6 +387,7 @@ module.exports = {
     setSnapshotChannel,
     weekKey,
     seasonKey,
+    reportWeek,
     buildWeeklySnapshot,
     buildSnapshotEmbed,
     postWeeklySnapshot,

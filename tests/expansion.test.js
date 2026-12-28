@@ -26,6 +26,7 @@ const racing = require('../systems/economy/dragonRacing');
 const tttElo = require('../systems/economy/tttElo');
 const seasonal = require('../systems/economy/seasonalEvents');
 const heistTiers = require('../systems/economy/crime/heistTiers');
+const weeklySnapshot = require('../systems/economy/weeklySnapshot');
 
 // ---------------------------------------------------------------- helpers
 const PREFIX = 'exp-test-';
@@ -717,6 +718,74 @@ test('seasonal events: the calendar picks the right season and gifts are once pe
     const giftA = seasonal.getDailyGift('christmas', 3);
     const giftB = seasonal.getDailyGift('christmas', 3);
     assert.deepEqual(giftA, giftB, 'gifts must be deterministic for a given day');
+});
+
+// ---------------------------------------------------------------- weekly snapshot
+test('weekly snapshot: the due check uses the week that just ended, not the new ISO week', () => {
+    const monday = Date.UTC(2026, 11, 28, 0, 59, 56); // Monday 00:59:56 UTC
+    assert.equal(weeklySnapshot.buildWeeklySnapshot(monday).week, '2026-W52');
+    assert.equal(weeklySnapshot.reportWeek(monday), '2026-W52');
+
+    const key = 'snapshot:posted:2026-W52';
+    const saved = db.prepare('SELECT value FROM bot_meta WHERE key = ?').get(key);
+    try {
+        db.prepare('DELETE FROM bot_meta WHERE key = ?').run(key);
+        assert.equal(weeklySnapshot.isSnapshotDue(monday), true);
+        db.prepare('INSERT INTO bot_meta (key, value) VALUES (?, ?)').run(key, String(monday));
+        assert.equal(weeklySnapshot.isSnapshotDue(monday), false, 'a posted week must not be due again in the same window');
+        assert.equal(weeklySnapshot.isSnapshotDue(Date.UTC(2026, 11, 28, 1, 0, 0)), false, 'outside the Monday 00:xx UTC window');
+    } finally {
+        db.prepare('DELETE FROM bot_meta WHERE key = ?').run(key);
+        if (saved) db.prepare('INSERT INTO bot_meta (key, value) VALUES (?, ?)').run(key, saved.value);
+    }
+});
+
+test('weekly snapshot: racing ticks send one embed, and a failed send can retry', async () => {
+    const monday = Date.UTC(2027, 0, 4, 0, 10, 0);
+    const week = weeklySnapshot.buildWeeklySnapshot(monday).week;
+    const key = `snapshot:posted:${week}`;
+    const saved = db.prepare('SELECT value FROM bot_meta WHERE key = ?').get(key);
+    db.prepare('DELETE FROM bot_meta WHERE key = ?').run(key);
+    try {
+        const sent = [];
+        const channel = {
+            isTextBased: () => true,
+            // Delay the send so a racing caller reaches the claim while it is in flight.
+            send: async payload => {
+                await new Promise(resolve => setImmediate(resolve));
+                sent.push(payload);
+                return { id: `exp-test-snapshot-${sent.length}` };
+            }
+        };
+        const client = { channels: { fetch: async () => channel } };
+        const results = await Promise.all([
+            weeklySnapshot.postWeeklySnapshot(client, monday),
+            weeklySnapshot.postWeeklySnapshot(client, monday)
+        ]);
+        assert.equal(sent.length, 1, 'only one embed may be sent for the week');
+        assert.equal(results.filter(result => result.ok).length, 1, 'exactly one caller wins the claim');
+        assert.equal(weeklySnapshot.isSnapshotDue(monday), false);
+
+        // A failed send releases the claim so the next tick can try again.
+        db.prepare('DELETE FROM bot_meta WHERE key = ?').run(key);
+        let attempts = 0;
+        const failingClient = {
+            channels: {
+                fetch: async () => ({
+                    isTextBased: () => true,
+                    send: async () => { attempts += 1; throw new Error('discord down'); }
+                })
+            }
+        };
+        const failed = await weeklySnapshot.postWeeklySnapshot(failingClient, monday);
+        assert.equal(failed.ok, false);
+        assert.equal(attempts, 1);
+        assert.equal(db.prepare('SELECT value FROM bot_meta WHERE key = ?').get(key), undefined, 'a failed send must not leave a stamp');
+        assert.equal(weeklySnapshot.isSnapshotDue(monday), true, 'the next tick may retry');
+    } finally {
+        db.prepare('DELETE FROM bot_meta WHERE key = ?').run(key);
+        if (saved) db.prepare('INSERT INTO bot_meta (key, value) VALUES (?, ?)').run(key, saved.value);
+    }
 });
 
 // ---------------------------------------------------------------- damage control

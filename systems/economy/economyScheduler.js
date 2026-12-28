@@ -584,11 +584,9 @@ async function runFlashDealJob() {
 async function runWeeklyJob(client) {
     let racing;
     let ttt;
-    let snapshot;
     let season;
     try { racing = require('./dragonRacing'); } catch (error) { racing = null; }
     try { ttt = require('./tttElo'); } catch (error) { ttt = null; }
-    try { snapshot = require('./weeklySnapshot'); } catch (error) { snapshot = null; }
     try { season = require('./seasonalEvents'); } catch (error) { season = null; }
 
     // 🏁 Dragon race: settle it the moment its window closes, then open the next.
@@ -641,12 +639,6 @@ async function runWeeklyJob(client) {
         }
     }
 
-    // 📊 Snapshot posting is owned by runDragonExpansionJobs' five-minute
-    // reset window so it cannot be missed between minute ticks.
-    if (snapshot?.isSnapshotDue()) {
-        await snapshot.postWeeklySnapshot(client);
-    }
-
     // 🎁 Seasonal flavour line posted once a day when a season is live.
     if (season) {
         try {
@@ -693,6 +685,8 @@ async function runDragonExpansionJobs(client) {
     await runFlashDealJob();
     await runWeeklyJob(client);
     try {
+        // 📊 Weekly economy snapshot — the only place that posts it. The week
+        // stamp makes it once-per-week even across restarts and overlapping ticks.
         const snapshot = require('./weeklySnapshot');
         if (snapshot.isSnapshotDue()) await snapshot.postWeeklySnapshot(client);
     } catch (error) {
