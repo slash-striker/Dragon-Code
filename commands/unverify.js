@@ -9,7 +9,7 @@ const NEW_ROLE_ID = '1520308932130639923';
 module.exports = {
     data: hideFromMembers(new SlashCommandBuilder())
         .setName('unverify')
-        .setDescription('[ADMIN ONLY] Unverify a user')
+        .setDescription('[STAFF ONLY] Unverify a user')
         .addUserOption(option =>
             option
                 .setName('user')
