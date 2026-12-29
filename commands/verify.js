@@ -20,7 +20,7 @@ const config = {
 module.exports = {
     data: hideFromMembers(new SlashCommandBuilder())
         .setName("verify")
-        .setDescription("[STAFF ONLY] Creates the verification terminal."),
+        .setDescription("[ADMIN ONLY] Creates the verification terminal."),
 
     async execute(interaction) {
         // Staff-only check (SLASH keeps access via the adminVisibility bypass)
