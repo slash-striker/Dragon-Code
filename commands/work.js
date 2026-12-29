@@ -17,6 +17,7 @@
  *   • The normal /work cooldown is checked again at click time.
  */
 const { EmbedBuilder, SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { isHomeGuildInteraction } = require('../systems/discord/commandChannel');
 const { getUser, updateUser } = require('../systems/economy/userManager');
 const { createProgressBar, getCareerLevel, getJob, jobs } = require('./job');
 const { getItemQuantity, removeItem } = require('../systems/economy/shopItems');
@@ -27,7 +28,7 @@ const {
     getCooldown,
     formatCooldownExpiry
 } = require('../systems/economy/cooldownManager');
-const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/economy/uiStyleHelper');
+const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/ui/style.js');
 const db = require('../database');
 
 const ALLOWED_CHANNEL = '1504562791967756448';
@@ -533,7 +534,7 @@ module.exports = {
         // Acknowledge FIRST — before any check, DB read, or lookup.
         await interaction.deferReply();
 
-        if (interaction.channelId !== ALLOWED_CHANNEL) {
+        if (isHomeGuildInteraction(interaction) && interaction.channelId !== ALLOWED_CHANNEL) {
             return interaction.editReply({
                 content: `❌ Access denied. Terminal locked to <#${ALLOWED_CHANNEL}>.`
             });

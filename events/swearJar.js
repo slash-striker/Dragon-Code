@@ -1,4 +1,5 @@
 const { Events } = require('discord.js');
+const { logEvent } = require('../systems/discord/eventLog');
 const { SWEAR_JAR_CHANNEL_ID, countSwears, addSwears } = require('../systems/economy/swearJar');
 
 module.exports = {
@@ -19,7 +20,7 @@ module.exports = {
                 allowedMentions: { parse: [] }
             });
         } catch (error) {
-            console.error('swear jar error:', error);
+            await logEvent(message, `swear jar error: ${error?.message || error}`, { level: 'error', title: '🫙 SWEAR JAR' });
         }
     }
 };

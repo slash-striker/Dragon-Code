@@ -124,10 +124,16 @@ const SPAM_CHANNEL_ID = '1504365034699096099';
  */
 const TOP_LEVELER_ROLE_ID = '1515806294131474625';
 
+const statsBuffer = require('./messageStatsBuffer');
+
 // XP tracking maps
 const recentMessages = new Map();
 const xpBurst = new Map();
 const spamChannelCooldowns = new Map();
+// Last UTC day a chat/xp streak row was written for a user. Streaks only
+// change once per day, so this turns every-message streak writes into one
+// write per user per day.
+const streakDayDone = new Map();
 
 const cleanupTimers = [];
 
@@ -648,19 +654,29 @@ async function handleXP(message, db, client) {
     const userId = message.author.id;
     const now = Date.now();
 
+    const today = new Date(now).toISOString().slice(0, 10);
+    // Keep the day cache small on long uptimes.
+    if (streakDayDone.size > 5000) streakDayDone.clear();
+
     // 💬 Chat streak: every counted message keeps the active-day streak alive,
     // independent of the XP cooldown below. Milestones notify channel 1504407044164161627.
+    // The row only changes once per UTC day, so later messages that day skip SQLite.
     try {
         const streaks = require('./streaks');
-        const chat = streaks.recordActivity(userId, 'chat', now);
-        if (chat.milestone) {
-            const delivered = await streaks.sendStreakMilestone(client, {
-                userId,
-                username: message.author?.globalName || message.author?.username || userId,
-                kind: 'chat',
-                streak: chat.milestone
-            });
-            if (!delivered) streaks.releaseStreakMilestone(userId, 'chat', chat.milestone);
+        if (streakDayDone.get(`${userId}:chat`) !== today) {
+            const chat = streaks.recordActivity(userId, 'chat', now);
+            if (chat.milestone) {
+                const delivered = await streaks.sendStreakMilestone(client, {
+                    userId,
+                    username: message.author?.globalName || message.author?.username || userId,
+                    kind: 'chat',
+                    streak: chat.milestone
+                });
+                if (delivered) streakDayDone.set(`${userId}:chat`, today);
+                else streaks.releaseStreakMilestone(userId, 'chat', chat.milestone);
+            } else {
+                streakDayDone.set(`${userId}:chat`, today);
+            }
         }
     } catch (error) {
         console.error('Chat streak tracking failed:', error.message);
@@ -696,14 +712,15 @@ async function handleXP(message, db, client) {
         spamChannelCooldowns.set(userId, now);
     }
 
-    // Ensure user exists in database
-    const existingUser = db.prepare("SELECT xp FROM users WHERE userId = ?").get(userId);
+    // A brand-new user gets the same base row as before (xp 10, 1 message) so
+    // level-ups can update the row immediately. Everything after that is
+    // buffered and flushed in one transaction every 15s.
+    let existingUser = db.prepare("SELECT xp FROM users WHERE userId = ?").get(userId);
     if (!existingUser) {
-        db.prepare("INSERT INTO users (userId, xp, level, totalMessageCount) VALUES (?, 10, 0, 1)").run(userId);
+        db.prepare("INSERT OR IGNORE INTO users (userId, xp, level, totalMessageCount) VALUES (?, 10, 0, 1)").run(userId);
+        existingUser = db.prepare("SELECT xp FROM users WHERE userId = ?").get(userId) || { xp: 10 };
     }
-
-    const user = db.prepare("SELECT xp FROM users WHERE userId = ?").get(userId);
-    const currentXP = user?.xp || 0;
+    const currentXP = (existingUser?.xp || 0) + statsBuffer.getPendingXP(userId);
 
     /*
      * Boost priority: an active timed boost ROLE (from shop purchases) always
@@ -728,34 +745,35 @@ async function handleXP(message, db, client) {
     const gainedXP = baseXP * multiplier;
     const newXP = currentXP + gainedXP;
 
-    db.prepare("UPDATE users SET xp = ?, totalMessageCount = totalMessageCount + 1, lastSeenAt = ? WHERE userId = ?")
-        .run(newXP, new Date().toISOString(), userId);
-
-    // Annual message/XP counters first: on a user's very first tracked event
-    // this creates the baseline row from their updated totals, so nothing is
-    // counted twice if this message also triggers a level-up below.
-    try {
-        require('./yearlyRecap').recordMessageActivity(userId, gainedXP, now);
-    } catch (error) {
-        console.error('Yearly message tracking failed:', error.message);
-    }
+    // Buffer users.xp / totalMessageCount / yearly_stats / weekly_xp; one
+    // flush writes every user in a single transaction.
+    statsBuffer.queueUserStats({
+        userId,
+        xp: gainedXP,
+        messages: 1,
+        now
+    });
 
     await checkLevel(message.member, newXP, db, client);
 
-    // ⚡ XP streak + weekly XP leaderboard + yearly recap tracking.
+    // ⚡ XP streak (once per UTC day).
     try {
         const streaks = require('./streaks');
-        const xpStreak = streaks.recordActivity(userId, 'xp', now);
-        if (xpStreak.milestone) {
-            const delivered = await streaks.sendStreakMilestone(client, {
-                userId,
-                username: message.author?.globalName || message.author?.username || userId,
-                kind: 'xp',
-                streak: xpStreak.milestone
-            });
-            if (!delivered) streaks.releaseStreakMilestone(userId, 'xp', xpStreak.milestone);
+        if (streakDayDone.get(`${userId}:xp`) !== today) {
+            const xpStreak = streaks.recordActivity(userId, 'xp', now);
+            if (xpStreak.milestone) {
+                const delivered = await streaks.sendStreakMilestone(client, {
+                    userId,
+                    username: message.author?.globalName || message.author?.username || userId,
+                    kind: 'xp',
+                    streak: xpStreak.milestone
+                });
+                if (delivered) streakDayDone.set(`${userId}:xp`, today);
+                else streaks.releaseStreakMilestone(userId, 'xp', xpStreak.milestone);
+            } else {
+                streakDayDone.set(`${userId}:xp`, today);
+            }
         }
-        require('./weeklyXp').recordWeeklyXP(userId, gainedXP, now);
     } catch (error) {
         console.error('Leveling stats tracking failed:', error.message);
     }

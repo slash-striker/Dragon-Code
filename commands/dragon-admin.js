@@ -264,7 +264,7 @@ async function runHatchery(interaction, sub) {
         return interaction.editReply({
             embeds: [ok('Egg granted', [
                 `👤 <@${user.id}>`,
-                `🥚 **${kind?.name || egg.eggType}** — ${kind?.rarity} · ${kind?.side === 'evil' ? '🩸 Onslaught' : '🌌 Dragonflight'}`,
+                `🥚 **${kind?.name || egg.eggType}** — ${kind?.rarity} · ${kind?.side === 'evil' ? '🩸 Dark side' : '🌌 Light side'}`,
                 `Egg id: '${egg.eggId}' · incubation ${Math.round((kind?.incubateMs || 0) / 3_600_000)}h`,
                 `They can incubate it from '/profile' → **Eggs**.`
             ])]
@@ -294,7 +294,7 @@ async function runHatchery(interaction, sub) {
         return interaction.editReply({
             embeds: [ok('Dragon granted', [
                 `👤 <@${user.id}>`,
-                `🐉 **${species.name}** — Lv 1 · ${species.rarity} · ${species.side === 'evil' ? '🩸 Onslaught' : '🌌 Dragonflight'}`,
+                `🐉 **${species.name}** — Lv 1 · ${species.rarity} · ${species.side === 'evil' ? '🩸 Dark side' : '🌌 Light side'}`,
                 `Trait: ${hatchery.TRAITS[trait].emoji} ${hatchery.TRAITS[trait].name}`,
                 `Dragon id: '${Number(info.lastInsertRowid)}'${owned === 0 ? ' · set active automatically' : ''}`
             ])]

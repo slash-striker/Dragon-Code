@@ -54,7 +54,7 @@ test('database recovery: cached transaction, statement and exec recover after th
         assert.equal(bump('u1'), undefined);
         assert.equal(db.prepare("SELECT xp FROM users WHERE userId = 'u1'").get().xp, 2, 'update applied once');
         assert.equal(db.prepare("SELECT COUNT(*) AS n FROM users WHERE userId = 'u5'").get().n, 1, 'insert applied once');
-        assert.equal(logs.filter(line => /reconnected/.test(line)).length, 1);
+        assert.equal(logs.filter(line => /reopened/.test(line)).length, 1);
         assert.equal(errors.length, 0);
 
         // Cached statement and fresh prepare use the healed connection.
@@ -64,7 +64,7 @@ test('database recovery: cached transaction, statement and exec recover after th
         // A second replacement must also heal, this time from db.exec().
         replaceFile(file, fs.readFileSync(file));
         assert.doesNotThrow(() => db.exec("INSERT INTO users (userId, xp) VALUES ('u4', 4)"));
-        assert.equal(logs.filter(line => /reconnected/.test(line)).length, 2);
+        assert.equal(logs.filter(line => /reopened/.test(line)).length, 2);
         assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 5);
 
         const check = new Database(file, { readonly: true });
@@ -76,17 +76,13 @@ test('database recovery: cached transaction, statement and exec recover after th
     }
 });
 
-test('database recovery: missing and older-schema files are refused, and a restored file heals', () => {
+test('database recovery: a missing file keeps the moved error and a restored file heals on the next call', () => {
     const { dir, file } = makeTempDb();
     const logs = [];
     const errors = [];
     const db = createResilientDatabase(Database, file, {
         log: message => logs.push(message),
-        errorLog: message => errors.push(message),
-        requiredSchema: {
-            users: ['userId', 'xp'],
-            ledger: ['id', 'amount']
-        }
+        errorLog: message => errors.push(message)
     });
     try {
         const snapshot = fs.readFileSync(file);
@@ -106,36 +102,11 @@ test('database recovery: missing and older-schema files are refused, and a resto
         assert.doesNotThrow(() => db.prepare('INSERT INTO users (userId, xp) VALUES (?, ?)').run('u9', 9));
         assert.equal(logs.length, 0);
 
-        // Older backup: users exists but a newer column is missing → refused.
-        const oldPath = path.join(dir, 'old.db');
-        const old = new Database(oldPath);
-        old.exec('CREATE TABLE users (userId TEXT PRIMARY KEY)');
-        old.close();
-        replaceFile(file, fs.readFileSync(oldPath));
-        assert.throws(
-            () => db.prepare('INSERT INTO users (userId, xp) VALUES (?, ?)').run('u10', 10),
-            error => error.code === 'SQLITE_READONLY_DBMOVED'
-        );
-        assert.match(errors.at(-1), /missing column users\.xp/);
-
-        // All columns present but a required table is missing → refused too.
-        const noLedgerPath = path.join(dir, 'noledger.db');
-        const noLedger = new Database(noLedgerPath);
-        noLedger.exec('CREATE TABLE users (userId TEXT PRIMARY KEY, xp INTEGER)');
-        noLedger.close();
-        replaceFile(file, fs.readFileSync(noLedgerPath));
-        assert.throws(
-            () => db.prepare('INSERT INTO users (userId, xp) VALUES (?, ?)').run('u11', 11),
-            error => error.code === 'SQLITE_READONLY_DBMOVED'
-        );
-        assert.match(errors.at(-1), /missing table ledger/);
-        assert.equal(logs.length, 0, 'invalid files never reconnect');
-
-        // Restoring the real file lets the very next call heal.
+        // Replacing the file with a backup: the next call reopens it and retries once.
         replaceFile(file, snapshot);
         db.prepare('INSERT INTO users (userId, xp) VALUES (?, ?)').run('u12', 12);
-        assert.equal(logs.filter(line => /reconnected/.test(line)).length, 1);
-        assert.equal(errors.length, 3);
+        assert.equal(logs.filter(line => /reopened/.test(line)).length, 1);
+        assert.equal(errors.length, 1);
         assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 2);
     } finally {
         db.close();

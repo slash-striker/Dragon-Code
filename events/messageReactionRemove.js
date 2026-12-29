@@ -1,4 +1,5 @@
 const { Events } = require("discord.js");
+const { logEvent } = require("../systems/discord/eventLog");
 
 // Embedded config to avoid disk space issues
 const config = {
@@ -36,12 +37,12 @@ module.exports = {
             ]);
             for (const result of results) {
                 if (result.status === 'rejected') {
-                    console.error(`Unverification role update failed for ${user.id}: ${result.reason?.message || result.reason}`);
+                    await logEvent(message, `Unverification role update failed for ${user.id}: ${result.reason?.message || result.reason}`, { level: 'error', title: '🛡️ UNVERIFICATION' });
                 }
             }
 
         } catch (err) {
-            console.error("MessageReactionRemove error:", err);
+            await logEvent(reaction?.message, `MessageReactionRemove error: ${err?.message || err}`, { level: 'error', title: '🛡️ UNVERIFICATION' });
         }
     }
 };

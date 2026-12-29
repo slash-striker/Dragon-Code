@@ -2,8 +2,8 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentTyp
 const casino = require('../casino/casinoManager');
 const cooldowns = require('../economy/cooldownManager');
 const db = require('../../database');
-const neonUI = require('./neonUI');
-const { isHighTech } = require('../economy/uiStyleHelper');
+const neonUI = require('../ui/style.js');
+const { isHighTech } = require('../ui/style.js');
 
 /*
  * Shared mini-game embed for the games built on this helper (rps, tictactoe).

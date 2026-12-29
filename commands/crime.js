@@ -24,7 +24,7 @@ const {
     formatFieldName,
     formatButtonLabel,
     isHighTech
-} = require('../systems/economy/uiStyleHelper');
+} = require('../systems/ui/style.js');
 
 const ALLOWED_CHANNEL = '1504562791967756448';
 

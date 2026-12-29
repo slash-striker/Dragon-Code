@@ -4,7 +4,7 @@ const { addItem, hasItem } = require('../systems/economy/inventoryh');
 const { getItemQuantity, removeItem } = require('../systems/economy/shopItems');
 const { logTransaction } = require('../systems/economy/transactionLogger');
 const { setCooldown, getRemainingTime, formatRemainingTime } = require('../systems/economy/cooldownManager');
-const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/economy/uiStyleHelper');
+const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/ui/style.js');
 const db = require('../database');
 const ALLOWED_CHANNEL = '1504562791967756448';
 

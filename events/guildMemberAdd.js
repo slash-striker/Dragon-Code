@@ -2,6 +2,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { Events, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } = require('discord.js');
+const dmGuard = require('../systems/discord/dmGuard');
+const { logEvent } = require('../systems/discord/eventLog');
 
 const WELCOME_CARD_CHANNEL_ID = '1504365032320798841';
 const UNVERIFIED_ROLE_ID = '1520308932130639923';
@@ -339,13 +341,16 @@ module.exports = {
         try {
             if (!member || !member.guild) return;
 
+            // Returning members get DMs again.
+            dmGuard.handleMemberAdd(member);
+
             // Live counter VCs (+1 Total / Members-or-Bots / Goal on humans).
             try { require('../systems/discord/liveCounters').scheduleRefresh(member.client); } catch {}
 
             try {
                 await withRetry(() => member.roles.add(UNVERIFIED_ROLE_ID));
             } catch (error) {
-                console.error(`Unable to assign unverified role to new member ${member.id}: ${error.message}`);
+                await logEvent(member, `Unable to assign unverified role to new member ${member.id}: ${error.message}`, { level: 'error', title: '👋 MEMBER JOIN' });
             }
 
             const profileName = member.displayName ||
@@ -449,17 +454,17 @@ module.exports = {
             try {
                 await sendDmWelcome();
             } catch (error) {
-                console.warn(`Welcome DM could not be sent to ${member.id}:`, error.message);
+                await logEvent(member, `Welcome DM could not be sent to ${member.id}: ${error.message}`, { level: 'warn', title: '👋 MEMBER JOIN' });
             }
 
             const cardChannel = await getChannel(member.guild, WELCOME_CARD_CHANNEL_ID);
             if (!cardChannel) {
-                console.warn(`Welcome card skipped: channel ${WELCOME_CARD_CHANNEL_ID} was not found.`);
+                await logEvent(member, `Welcome card skipped: channel ${WELCOME_CARD_CHANNEL_ID} was not found.`, { level: 'warn', title: '👋 MEMBER JOIN' });
                 return;
             }
 
-            const cardBuffer = await createWelcomeCard(member).catch(error => {
-                console.warn('Welcome card render failed:', error.message);
+            const cardBuffer = await createWelcomeCard(member).catch(async error => {
+                await logEvent(member, `Welcome card render failed: ${error.message}`, { level: 'warn', title: '👋 MEMBER JOIN' });
                 return null;
             });
             const cardWelcomeText = `⚡ Welcome **${profileName}** to **${serverName}**!`;
@@ -477,7 +482,7 @@ module.exports = {
                 }
             } catch (error) {
                 // A dead DNS/socket must not swallow the rest of the greeting.
-                console.warn(`Welcome card could not be posted to ${WELCOME_CARD_CHANNEL_ID}: ${error.message}`);
+                await logEvent(member, `Welcome card could not be posted to ${WELCOME_CARD_CHANNEL_ID}: ${error.message}`, { level: 'warn', title: '👋 MEMBER JOIN' });
             }
 
             const selectedMessage = WELCOME_MESSAGES[Math.floor(Math.random() * WELCOME_MESSAGES.length)]
@@ -488,7 +493,7 @@ module.exports = {
             for (const channelId of WELCOME_MESSAGE_CHANNEL_IDS) {
                 const channel = await getChannel(member.guild, channelId);
                 if (!channel) {
-                    console.warn(`Welcome message skipped: channel ${channelId} was not found.`);
+                    await logEvent(member, `Welcome message skipped: channel ${channelId} was not found.`, { level: 'warn', title: '👋 MEMBER JOIN' });
                     continue;
                 }
                 try {
@@ -496,14 +501,16 @@ module.exports = {
                         embeds: [buildWelcomeEmbed(welcomeMessage)]
                     }));
                 } catch (error) {
-                    console.warn(`Welcome message could not be posted to ${channelId}: ${error.message}`);
+                    await logEvent(member, `Welcome message could not be posted to ${channelId}: ${error.message}`, { level: 'warn', title: '👋 MEMBER JOIN' });
                 }
             }
         } catch (error) {
             // Transient DNS/socket failures are expected on a flaky host and are
             // already retried above — log them as warnings, not as a crash.
-            const log = isTransientNetworkError(error) ? console.warn : console.error;
-            log('Welcome card error:', error);
+            await logEvent(member, `Welcome card error: ${error?.message || error}`, {
+                level: isTransientNetworkError(error) ? 'warn' : 'error',
+                title: '👋 MEMBER JOIN'
+            });
         }
     }
 };

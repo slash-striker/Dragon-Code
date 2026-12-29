@@ -1,14 +1,18 @@
 /*
  * DRAGON HATCHERY — static catalog.
  *
- * The whole hatchery reads from this one file: egg types, the good-side
- * (Dragonflight) and bad-side (Onslaught) species pools, the random traits
- * that decide a pet's passive bonus, the level curve, and the drop tables
- * used by /mine, /fish and heists.
+ * The whole hatchery reads from this one file: egg types, the two dragon
+ * TYPES — Light side and Dark side — the individual dragons each egg can
+ * hatch, the random traits that decide a pet's passive bonus, the level
+ * curve, and the drop tables used by /mine, /fish and heists.
  *
- * Two rivalries drive the system:
- *   • side 'good'  → Dragonflight, apex species KNIGHTFURY
- *   • side 'evil'  → Onslaught,  apex species BLOODMAW
+ * Only TWO types exist:
+ *   • side 'good' → Light side (apex dragon: Nightfury)
+ *   • side 'evil' → Dark side  (apex dragon: Bloodmaw)
+ *
+ * Every entry in SPECIES is an individual dragon you HATCH from an egg — not
+ * a type. The internal `good` / `evil` keys and the egg ids (including
+ * `knightfury_egg` / `onslaught_egg`) are kept for existing player data.
  *
  * Nothing here touches the database — keep it pure so it can be required by
  * tests and by both the manager and the renderer.
@@ -27,6 +31,25 @@ const RARITY_STYLE = {
     legendary: { id: 'legendary', label: 'Legendary', emoji: '🟠', color: 0xf59e0b, weight: 11 },
     mythic: { id: 'mythic', label: 'Mythic', emoji: '🌟', color: 0xff3d81, weight: 2 }
 };
+
+// The only two dragon types. Internal keys stay 'good' / 'evil' (database).
+const SIDE_TYPES = {
+    good: { id: 'good', name: 'Light side', short: 'Light', emoji: '🌌', color: 0x00d4ff },
+    evil: { id: 'evil', name: 'Dark side', short: 'Dark', emoji: '🩸', color: 0xff2d6f }
+};
+
+function normalizeSide(side) {
+    return side === 'evil' ? 'evil' : 'good';
+}
+
+/* "Light side" / "Dark side" — the player-facing type name. */
+function sideLabel(side) {
+    return SIDE_TYPES[normalizeSide(side)].name;
+}
+
+function sideEmoji(side) {
+    return SIDE_TYPES[normalizeSide(side)].emoji;
+}
 
 function rarityRank(rarity) {
     return Math.max(0, RARITY_ORDER.indexOf(String(rarity || 'common').toLowerCase()));
@@ -91,11 +114,11 @@ const TRAIT_IDS = Object.keys(TRAITS);
 // `hatchWeight` biases the roll *within* that egg's pool.
 // ==================================================
 const SPECIES = {
-    // ---------- GOOD SIDE: DRAGONFLIGHT ----------
+    // ---------- LIGHT SIDE DRAGONS ----------
     knightfury: {
-        id: 'knightfury', name: 'KNIGHTFURY', emoji: '🌌🐉', side: 'good', rarity: 'mythic',
+        id: 'knightfury', name: 'Nightfury', emoji: '🌌🐉', side: 'good', rarity: 'mythic',
         base: { power: 42, speed: 40, stamina: 38 },
-        lore: 'The apex of the Dragonflight. A plasma-winged storm-dragon that answers only to riders it respects.'
+        lore: 'The apex dragon of the Light side. A plasma-winged storm-dragon that answers only to riders it respects.'
     },
     star_weaver: {
         id: 'star_weaver', name: 'Star Weaver', emoji: '✨🐉', side: 'good', rarity: 'legendary',
@@ -143,11 +166,11 @@ const SPECIES = {
         lore: 'Smells of salt and old maps. Excellent at finding things you dropped.'
     },
 
-    // ---------- BAD SIDE: ONSLAUGHT ----------
+    // ---------- DARK SIDE DRAGONS ----------
     bloodmaw: {
-        id: 'bloodmaw', name: 'BLOODMAW', emoji: '🩸🐺', side: 'evil', rarity: 'mythic',
+        id: 'bloodmaw', name: 'Bloodmaw', emoji: '🩸🐺', side: 'evil', rarity: 'mythic',
         base: { power: 44, speed: 36, stamina: 40 },
-        lore: 'The apex beast of the Onslaught. It does not hunt — it collects.'
+        lore: 'The apex dragon of the Dark side. It does not hunt — it collects.'
     },
     void_reaver: {
         id: 'void_reaver', name: 'Void Reaver', emoji: '🌌🐺', side: 'evil', rarity: 'legendary',
@@ -278,17 +301,20 @@ const EGG_TYPES = {
         pool: ['void_reaver', 'plague_crawler', 'magma_brute'],
         blurb: 'Drips seawater that was never part of an ocean.'
     },
+    // Mythic (apex) eggs are named after their TYPE, never after one dragon:
+    // any Light side dragon can hatch, with Nightfury as the rare apex roll.
+    // Ids stay `knightfury_egg` / `onslaught_egg` so existing eggs and saves work.
     knightfury_egg: {
-        id: 'knightfury_egg', name: 'KNIGHTFURY EGG', emoji: '🌌🥚', rarity: 'mythic', side: 'good',
+        id: 'knightfury_egg', name: 'Light Apex Egg', emoji: '🌌🥚', rarity: 'mythic', side: 'good',
         incubateMs: 48 * 60 * 60 * 1000, value: 12_000_000,
         pool: ['knightfury', 'star_weaver', 'storm_herald'],
-        blurb: 'Plasma runs under the shell like a heartbeat with a plan.'
+        blurb: 'A Light side egg. Plasma runs under the shell like a heartbeat with a plan.'
     },
     onslaught_egg: {
-        id: 'onslaught_egg', name: 'ONSLAUGHT EGG', emoji: '🩸🥚', rarity: 'mythic', side: 'evil',
+        id: 'onslaught_egg', name: 'Dark Apex Egg', emoji: '🩸🥚', rarity: 'mythic', side: 'evil',
         incubateMs: 48 * 60 * 60 * 1000, value: 12_000_000,
         pool: ['bloodmaw', 'void_reaver', 'magma_brute'],
-        blurb: 'The shell is warm and it is counting down.'
+        blurb: 'A Dark side egg. The shell is warm and it is counting down.'
     }
 };
 
@@ -443,6 +469,10 @@ const INCUBATOR_UNLOCK_PRICES = [0, 5_000_000, 20_000_000];
 module.exports = {
     RARITY_ORDER,
     RARITY_STYLE,
+    SIDE_TYPES,
+    normalizeSide,
+    sideLabel,
+    sideEmoji,
     rarityRank,
     rarityAtLeast,
     TRAITS,

@@ -1,5 +1,6 @@
-const { Events } = require("discord.js");
+const { Events, EmbedBuilder } = require("discord.js");
 const quoteLogger = require("../systems/games/quoteLogger");
+const { logEvent } = require("../systems/discord/eventLog");
 
 // Embedded config to avoid disk space issues
 const config = {
@@ -13,6 +14,35 @@ const config = {
         UNVERIFIED: "1520308932130639923"
     }
 };
+
+function buildVerifyEmbed({ user, member, message, reaction, emojiText, status, color }) {
+    const verifiedAt = Math.floor(Date.now() / 1000);
+    const avatar = (member ?? user)?.displayAvatarURL?.({ extension: 'png', size: 128 }) || null;
+    const embed = new EmbedBuilder()
+        .setColor(color)
+        .setAuthor({ name: 'SLASH SECURITY NETWORK' })
+        .setTitle('✅ MEMBER VERIFIED')
+        .setDescription(`**${user.tag}** reacted ${emojiText} in <#${config.CHANNEL_ID}> to get verified.`)
+        .addFields(
+            { name: '👤 Member', value: `**${user.tag}**\n\`${user.id}\``, inline: true },
+            { name: '📍 Location', value: `<#${config.CHANNEL_ID}>\n\`#${message.channel?.name || 'verify-here'}\``, inline: true },
+            { name: '🎯 Reaction', value: `${emojiText}\nMessage \`${message.id}\``, inline: true },
+            { name: '🛡️ Role Sync', value: `+ <@&${config.ROLES.SLASHLING}>  ·  − <@&${config.ROLES.UNVERIFIED}>`, inline: false },
+            { name: '📋 Result', value: status, inline: false },
+            { name: '🕒 Verified', value: `<t:${verifiedAt}:F> · <t:${verifiedAt}:R>`, inline: false }
+        )
+        .setFooter({ text: "Slash Security Network • Verification Audit" })
+        .setTimestamp();
+    if (avatar) embed.setThumbnail(avatar);
+    return embed;
+}
+
+async function sendVerifyLog(message, embed) {
+    const logChannel = message.guild.channels.cache.get(config.VERIFY_LOG_CHANNEL_ID) ||
+        await message.guild.channels.fetch(config.VERIFY_LOG_CHANNEL_ID).catch(() => null);
+    if (!logChannel) return;
+    await logChannel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+}
 
 module.exports = {
     name: Events.MessageReactionAdd,
@@ -44,50 +74,51 @@ module.exports = {
 
             if (message.channel.id !== config.CHANNEL_ID) return;
             const member = await message.guild.members.fetch(user.id);
-            console.log(`Verification reaction received from ${user.id} in #${message.channel.id} on ${message.id}`);
+            await logEvent(message, `Verification reaction from ${user.tag} (${user.id}) in #${message.channel.name || config.CHANNEL_ID} on message ${message.id}.`, {
+                title: '📡 VERIFICATION REACTION'
+            });
 
-            /*
-             * Audit trail: every verify reaction (including re-verifies)
-             * gets a plain line in the admin log channel — a text ping is
-             * visible at a glance, unlike any mention inside an embed.
-             */
-            try {
-                const logChannel = message.guild.channels.cache.get(config.VERIFY_LOG_CHANNEL_ID) ||
-                    await message.guild.channels.fetch(config.VERIFY_LOG_CHANNEL_ID).catch(() => null);
-                if (logChannel) {
-                    const emojiText = reaction.emoji?.name
-                        ? `:${reaction.emoji.name}:`
-                        : (reaction.emoji?.toString() || 'the verification emoji');
-                    await logChannel.send({
-                        content: `✅ User **${user.tag}** (${user.id}) reacted ${emojiText} in <#${config.CHANNEL_ID}> to get verified.`
-                    });
-                }
-            } catch (logErr) {
-                console.error('Verification log send failed:', logErr);
-            }
+            const emojiText = reaction.emoji?.name
+                ? `:${reaction.emoji.name}:`
+                : (reaction.emoji?.toString() || 'the verification emoji');
+
             const slashlingRole = await message.guild.roles.fetch(config.ROLES.SLASHLING);
             const unverifiedRole = await message.guild.roles.fetch(config.ROLES.UNVERIFIED);
             const botMember = message.guild.members.me;
+
+            let status = '✅ Slashling role assigned and Unverified role removed.';
+            let color = 0x22c55e;
+
             if (!slashlingRole || slashlingRole.managed) {
-                console.error(`Slashling role ${config.ROLES.SLASHLING} is missing or managed and cannot be assigned.`);
-                return;
-            }
-            if (!botMember?.permissions.has('ManageRoles') || !slashlingRole.editable || !member.manageable) {
-                console.error(`Cannot assign Slashling role: ManageRoles=${Boolean(botMember?.permissions.has('ManageRoles'))}, editable=${slashlingRole.editable}, memberManageable=${member.manageable}. Move the role below the bot's highest role.`);
-                return;
-            }
-            const results = await Promise.allSettled([
-                member.roles.add(slashlingRole),
-                unverifiedRole ? member.roles.remove(unverifiedRole) : Promise.resolve()
-            ]);
-            for (const result of results) {
-                if (result.status === 'rejected') {
-                    console.error(`Verification role update failed for ${user.id}: ${result.reason?.message || result.reason}`);
+                status = '⚠️ Slashling role is missing or managed — role not assigned.';
+                color = 0xffb300;
+                await logEvent(message, `Slashling role ${config.ROLES.SLASHLING} is missing or managed and cannot be assigned.`, { level: 'error', title: '🛡️ VERIFICATION' });
+            } else if (!botMember?.permissions.has('ManageRoles') || !slashlingRole.editable || !member.manageable) {
+                status = '⚠️ Bot cannot edit roles — check Manage Roles and the role position.';
+                color = 0xffb300;
+                await logEvent(message, `Cannot assign Slashling role: ManageRoles=${Boolean(botMember?.permissions.has('ManageRoles'))}, editable=${slashlingRole.editable}, memberManageable=${member.manageable}. Move the role below the bot's highest role.`, { level: 'error', title: '🛡️ VERIFICATION' });
+            } else {
+                const results = await Promise.allSettled([
+                    member.roles.add(slashlingRole),
+                    unverifiedRole ? member.roles.remove(unverifiedRole) : Promise.resolve()
+                ]);
+                const failed = results.filter(result => result.status === 'rejected');
+                if (failed.length > 0) {
+                    status = '⚠️ One or more role changes failed — see the bot console.';
+                    color = 0xffb300;
+                    for (const result of failed) {
+                        await logEvent(message, `Verification role update failed for ${user.id}: ${result.reason?.message || result.reason}`, { level: 'error', title: '🛡️ VERIFICATION' });
+                    }
                 }
             }
 
+            try {
+                await sendVerifyLog(message, buildVerifyEmbed({ user, member, message, reaction, emojiText, status, color }));
+            } catch (logErr) {
+                await logEvent(message, `Verification log send failed: ${logErr?.message || logErr}`, { level: 'error', title: '🛡️ VERIFICATION' });
+            }
         } catch (err) {
-            console.error("MessageReactionAdd error:", err);
+            await logEvent(reaction?.message, `MessageReactionAdd error: ${err?.message || err}`, { level: 'error', title: '🛡️ VERIFICATION' });
         }
     }
 };

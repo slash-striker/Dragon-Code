@@ -448,7 +448,7 @@ function simulateRace(raceId, rng = Math.random) {
     const hasBothSides = standings.some(entry => entry.side === 'good') && standings.some(entry => entry.side === 'evil');
     const rivalLine = hasBothSides
         ? pick([
-            '⚔️ Dragonflight and Onslaught traded the lead all race — the rivalry is very much alive.',
+            '⚔️ Light side and Dark side traded the lead all race — the rivalry is very much alive.',
             '⚔️ A beast ran shoulder-to-shoulder with a dragon the entire final stretch.',
             '⚔️ Two sides, one track, and absolutely no love lost.'
         ], rng)
@@ -466,7 +466,7 @@ function simulateRace(raceId, rng = Math.random) {
             `💨 ${pick(standings.slice(0, 3), rng).name} punches to the front immediately.`
         ], rng),
         runnerUp ? `🔄 ${runnerUp.name} takes it wide and closes the gap.` : '🔄 The field strings out early.',
-        hasBothSides ? '🔥 The Onslaught contingent is roaring from the rail.' : '📣 The crowd is on its feet.',
+        hasBothSides ? '🔥 The Dark side contingent is roaring from the rail.' : '📣 The crowd is on its feet.',
         `🏁 Final stretch — ${winner.name} and ${runnerUp ? runnerUp.name : 'nobody'} ${gap !== null && gap <= 1 ? 'neck and neck' : 'spread wide'}.`,
         finishLine,
         rivalLine

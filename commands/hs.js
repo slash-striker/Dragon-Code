@@ -3,7 +3,7 @@ const {
     EmbedBuilder
 } = require('discord.js');
 const hs = require('../systems/highscores/highscoreManager');
-const { NEON, neonEmbed } = require('../systems/games/neonUI');
+const { NEON, neonEmbed } = require('../systems/ui/style.js');
 
 const MODE_CHOICES = Object.entries(hs.MODES).map(([value, cfg]) => ({
     name: `${cfg.emoji} ${cfg.label}`,

@@ -1,4 +1,5 @@
 const { Events } = require("discord.js");
+const { logEvent } = require("../systems/discord/eventLog");
 
 // Embedded config to avoid disk space issues
 const config = {
@@ -55,7 +56,7 @@ module.exports = {
             }
 
         } catch (err) {
-            console.error("GuildMemberUpdate error:", err);
+            await logEvent(newMember, `GuildMemberUpdate error: ${err?.message || err}`, { level: 'error', title: '🛡️ MEMBER UPDATE' });
         }
     }
 };

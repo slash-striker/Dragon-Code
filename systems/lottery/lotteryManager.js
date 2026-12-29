@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const LOTTERY_FILE = path.join(__dirname, "../../lottery.json");
+const LOTTERY_FILE = process.env.DRAGON_LOTTERY_PATH || path.join(__dirname, "../../lottery.json");
 
 function nextSundayNoonEST() {
     const now = new Date();

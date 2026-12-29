@@ -1,0 +1,2757 @@
+{
+  "generatedAt": 1798557232005,
+  "commands": [
+    {
+      "file": "activities.js",
+      "name": "activities",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "💬 QOTD — start a guess-the-author round",
+                "value": "start"
+              },
+              {
+                "name": "📜 Vault — how many quotes are logged",
+                "value": "count"
+              },
+              {
+                "name": "🔍 My record — your QOTD detective stats",
+                "value": "stats"
+              },
+              {
+                "name": "💣 Bomb Defusal — co-op party game",
+                "value": "bomb"
+              },
+              {
+                "name": "⚡ Math Duel — fastest answer wins",
+                "value": "math"
+              },
+              {
+                "name": "🕵️ Mafia — social deduction (5–10 players)",
+                "value": "mafia"
+              },
+              {
+                "name": "🎯 Spy Hunters — find the spy (4–8 players)",
+                "value": "spy"
+              }
+            ],
+            "name": "action",
+            "description": "Leave empty to start a QOTD round in this channel",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "🟢 Easy — small numbers",
+                "value": "easy"
+              },
+              {
+                "name": "🟡 Medium",
+                "value": "medium"
+              },
+              {
+                "name": "🔴 Hard — big numbers",
+                "value": "hard"
+              }
+            ],
+            "name": "difficulty",
+            "description": "Math Duel only: how evil the equation should be",
+            "required": false
+          }
+        ],
+        "name": "activities",
+        "description": "QOTD + party games: bomb · math · mafia · spy (leave empty to start a QOTD round)",
+        "type": 1
+      }
+    },
+    {
+      "file": "admin.js",
+      "name": "admin",
+      "data": {
+        "options": [
+          {
+            "type": 1,
+            "name": "mining-reset",
+            "description": "[ADMIN ONLY] Reset a user mining profile and ore inventory",
+            "options": [
+              {
+                "name": "user",
+                "description": "User to reset",
+                "required": true,
+                "type": 6
+              }
+            ]
+          },
+          {
+            "type": 1,
+            "name": "mining-grant",
+            "description": "[ADMIN ONLY] Grant mined ore to a user",
+            "options": [
+              {
+                "name": "user",
+                "description": "Recipient",
+                "required": true,
+                "type": 6
+              },
+              {
+                "type": 3,
+                "name": "ore",
+                "description": "Ore ID, such as raw_crystal",
+                "required": true
+              },
+              {
+                "min_value": 1,
+                "type": 4,
+                "name": "quantity",
+                "description": "Positive quantity",
+                "required": true
+              }
+            ]
+          },
+          {
+            "type": 1,
+            "name": "set-balance",
+            "description": "[ADMIN ONLY] Set a user wallet or bank balance",
+            "options": [
+              {
+                "name": "user",
+                "description": "User to update",
+                "required": true,
+                "type": 6
+              },
+              {
+                "type": 3,
+                "choices": [
+                  {
+                    "name": "Wallet",
+                    "value": "wallet"
+                  },
+                  {
+                    "name": "Bank",
+                    "value": "bank"
+                  }
+                ],
+                "name": "account",
+                "description": "Account to update",
+                "required": true
+              },
+              {
+                "min_value": 0,
+                "type": 4,
+                "name": "amount",
+                "description": "Non-negative balance",
+                "required": true
+              }
+            ]
+          },
+          {
+            "type": 1,
+            "name": "item-give",
+            "description": "[ADMIN ONLY] Give an item to a user and log the grant",
+            "options": [
+              {
+                "name": "user",
+                "description": "Recipient",
+                "required": true,
+                "type": 6
+              },
+              {
+                "min_value": 1,
+                "type": 4,
+                "name": "quantity",
+                "description": "Quantity",
+                "required": true
+              }
+            ]
+          }
+        ],
+        "name": "admin",
+        "description": "[ADMIN ONLY] Manage bot economy and mining systems",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "auto-embeds.js",
+      "name": "auto-embeds",
+      "data": {
+        "options": [],
+        "name": "auto-embeds",
+        "description": "[ADMIN ONLY] Displays a complete guide for all Chat Rewards commands.",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "balance.js",
+      "name": "balance",
+      "data": {
+        "options": [
+          {
+            "name": "user",
+            "description": "User to inspect",
+            "required": false,
+            "type": 6
+          }
+        ],
+        "name": "balance",
+        "description": "Scan a financial identity",
+        "type": 1
+      }
+    },
+    {
+      "file": "bank.js",
+      "name": "bank",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Deposit — wallet ➜ vault",
+                "value": "deposit"
+              },
+              {
+                "name": "Withdraw — vault ➜ wallet",
+                "value": "withdraw"
+              }
+            ],
+            "name": "action",
+            "description": "Deposit or withdraw (leave empty for balances)",
+            "required": false
+          },
+          {
+            "min_value": 0,
+            "type": 4,
+            "name": "amount",
+            "description": "Amount to move (0 or omitted = everything)",
+            "required": false
+          }
+        ],
+        "name": "bank",
+        "description": "Vault access: deposit, withdraw, or check your balances",
+        "type": 1
+      }
+    },
+    {
+      "file": "beg.js",
+      "name": "beg",
+      "data": {
+        "options": [],
+        "name": "beg",
+        "description": "Beg for spare change on the streets",
+        "type": 1
+      }
+    },
+    {
+      "file": "birthday.js",
+      "name": "birthday",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Check a registered birthday",
+                "value": "check"
+              },
+              {
+                "name": "Set your birthday",
+                "value": "set"
+              }
+            ],
+            "name": "action",
+            "description": "Check a birthday, or set your own (default: check)",
+            "required": false
+          },
+          {
+            "name": "user",
+            "description": "Whose birthday to check (default: you)",
+            "required": false,
+            "type": 6
+          },
+          {
+            "type": 3,
+            "name": "date",
+            "description": "Your birthday — MM/DD or MM/DD/YYYY (for action:set)",
+            "required": false
+          },
+          {
+            "type": 3,
+            "name": "note",
+            "description": "Optional note shown on your birthday announcement (e.g. gift ideas, timezone)",
+            "required": false,
+            "max_length": 150
+          }
+        ],
+        "name": "birthday",
+        "description": "Check someone's registered birthday — or set your own",
+        "type": 1
+      }
+    },
+    {
+      "file": "blackjack.js",
+      "name": "blackjack",
+      "data": {
+        "options": [
+          {
+            "type": 1,
+            "name": "play",
+            "description": "Open a virtual Blackjack table",
+            "options": [
+              {
+                "type": 4,
+                "name": "bet",
+                "description": "Wallet-credit wager",
+                "required": true
+              }
+            ]
+          }
+        ],
+        "name": "blackjack",
+        "description": "Virtual Blackjack",
+        "type": 1
+      }
+    },
+    {
+      "file": "bounty.js",
+      "name": "bounty",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Add — pool credits on a target",
+                "value": "add"
+              },
+              {
+                "name": "View — inspect a bounty or the board",
+                "value": "view"
+              }
+            ],
+            "name": "action",
+            "description": "Add to a bounty or view the board",
+            "required": false
+          },
+          {
+            "name": "user",
+            "description": "The target player",
+            "required": false,
+            "type": 6
+          },
+          {
+            "min_value": 500,
+            "type": 4,
+            "name": "amount",
+            "description": "Credits to put on their head (minimum 500)",
+            "required": false
+          }
+        ],
+        "name": "bounty",
+        "description": "Pool credits on another player — whoever robs them collects the whole reward",
+        "type": 1
+      }
+    },
+    {
+      "file": "casino.js",
+      "name": "casino",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Read the virtual-play agreement",
+                "value": "rules"
+              },
+              {
+                "name": "View casino summary",
+                "value": "stats"
+              },
+              {
+                "name": "Pause Blackjack for all users (admin only)",
+                "value": "pause"
+              },
+              {
+                "name": "Set a table limit (admin only)",
+                "value": "maxbet"
+              }
+            ],
+            "name": "action",
+            "description": "What to do (default: rules)",
+            "required": false
+          },
+          {
+            "name": "player",
+            "description": "Player to inspect (for stats)",
+            "required": false,
+            "type": 6
+          },
+          {
+            "type": 4,
+            "name": "hours",
+            "description": "Pause length in hours, 1 to 720 (for pause)",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Blackjack",
+                "value": "blackjack"
+              },
+              {
+                "name": "Roulette",
+                "value": "roulette"
+              }
+            ],
+            "name": "game",
+            "description": "Which table (for maxbet)",
+            "required": false
+          },
+          {
+            "min_value": 100,
+            "type": 4,
+            "name": "amount",
+            "description": "Maximum bet per spin, min 100 (for maxbet)",
+            "required": false
+          }
+        ],
+        "name": "casino",
+        "description": "Virtual casino tools",
+        "type": 1
+      }
+    },
+    {
+      "file": "commands-list.js",
+      "name": "commands-list",
+      "data": {
+        "options": [],
+        "name": "commands-list",
+        "description": "View all available commands",
+        "type": 1
+      }
+    },
+    {
+      "file": "count-leaderboard.js",
+      "name": "count-leaderboard",
+      "data": {
+        "options": [],
+        "name": "count-leaderboard",
+        "description": "View the counting channel leaderboard",
+        "type": 1
+      }
+    },
+    {
+      "file": "credits-audit.js",
+      "name": "credits-audit",
+      "data": {
+        "options": [
+          {
+            "name": "target",
+            "description": "View another user's transactions (staff only)",
+            "required": false,
+            "type": 6
+          }
+        ],
+        "name": "credits-audit",
+        "description": "View your recent coin transactions",
+        "type": 1
+      }
+    },
+    {
+      "file": "credits-give.js",
+      "name": "credits-give",
+      "data": {
+        "options": [
+          {
+            "name": "user",
+            "description": "Target recipient node",
+            "required": true,
+            "type": 6
+          },
+          {
+            "min_value": 1,
+            "type": 4,
+            "name": "amount",
+            "description": "Credit transfer amount",
+            "required": true
+          }
+        ],
+        "name": "credits-give",
+        "description": "Give credits to another player from your own wallet",
+        "type": 1
+      }
+    },
+    {
+      "file": "crime.js",
+      "name": "crime",
+      "data": {
+        "options": [],
+        "name": "crime",
+        "description": "Neural crime interface",
+        "type": 1
+      }
+    },
+    {
+      "file": "daily-leaderboard.js",
+      "name": "daily-leaderboard",
+      "data": {
+        "options": [],
+        "name": "daily-leaderboard",
+        "description": "View the top daily streak leaders",
+        "type": 1
+      }
+    },
+    {
+      "file": "daily.js",
+      "name": "daily",
+      "data": {
+        "options": [],
+        "name": "daily",
+        "description": "Claim your cosmic daily reward",
+        "type": 1
+      }
+    },
+    {
+      "file": "dragon-admin.js",
+      "name": "dragon-admin",
+      "data": {
+        "options": [
+          {
+            "autocomplete": true,
+            "type": 3,
+            "name": "action",
+            "description": "Choose the exact task; start and settle are separate",
+            "required": true
+          },
+          {
+            "name": "target",
+            "description": "Player to give something to or inspect",
+            "required": false,
+            "type": 6
+          },
+          {
+            "autocomplete": true,
+            "type": 3,
+            "name": "value",
+            "description": "Choose an egg, dragon, badge, title, or ore ID for the selected action",
+            "required": false
+          },
+          {
+            "type": 3,
+            "name": "details",
+            "description": "Trait ID, trade ID, or slash-command name, depending on the action",
+            "required": false
+          },
+          {
+            "type": 3,
+            "name": "setting-value",
+            "description": "Text to save as an admin setting",
+            "required": false
+          },
+          {
+            "autocomplete": true,
+            "type": 3,
+            "name": "setting-name",
+            "description": "Admin setting key to change",
+            "required": false
+          },
+          {
+            "type": 3,
+            "name": "server-setting",
+            "description": "Name of the server setting to change",
+            "required": false
+          },
+          {
+            "type": 3,
+            "name": "server-value",
+            "description": "New text value for the server setting",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Server setting",
+                "value": "server"
+              },
+              {
+                "name": "Command channel",
+                "value": "command-channel"
+              },
+              {
+                "name": "Game-ping role",
+                "value": "game-ping-role"
+              },
+              {
+                "name": "Staff sender role",
+                "value": "staff-sender-role"
+              },
+              {
+                "name": "Staff recipient role 1",
+                "value": "staff-recipient-1"
+              },
+              {
+                "name": "Staff recipient role 2",
+                "value": "staff-recipient-2"
+              },
+              {
+                "name": "Staff recipient role 3",
+                "value": "staff-recipient-3"
+              }
+            ],
+            "name": "setting-kind",
+            "description": "Choose which kind of server setting to save",
+            "required": false
+          },
+          {
+            "name": "ping-role",
+            "description": "Role for a staff/game ping",
+            "required": false,
+            "type": 8
+          },
+          {
+            "type": 3,
+            "name": "extra",
+            "description": "Source note or extra setting value",
+            "required": false
+          },
+          {
+            "type": 4,
+            "name": "amount",
+            "description": "ID/level/days; tournament duration in minutes; capsule minimum",
+            "required": false
+          },
+          {
+            "type": 4,
+            "name": "amount2",
+            "description": "Dragon level, tournament prize pot, or capsule maximum",
+            "required": false
+          },
+          {
+            "name": "toggle",
+            "description": "Turn on an action flag: remove, force hatch, or clear gift lock",
+            "required": false,
+            "type": 5
+          },
+          {
+            "type": 3,
+            "name": "mode",
+            "description": "Admin-role operation: list, add, or remove",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Admin-command roles",
+                "value": "admin"
+              },
+              {
+                "name": "Audit-log roles",
+                "value": "audit"
+              },
+              {
+                "name": "Channel setting",
+                "value": "channel"
+              },
+              {
+                "name": "Role setting",
+                "value": "role"
+              },
+              {
+                "name": "Server value setting",
+                "value": "server"
+              }
+            ],
+            "name": "scope",
+            "description": "For roles: admin/audit; for settings: channel/role/server",
+            "required": false
+          },
+          {
+            "name": "channel",
+            "description": "Destination channel or first capsule-drop channel",
+            "required": false,
+            "type": 7
+          },
+          {
+            "name": "channel2",
+            "description": "Second capsule-drop channel",
+            "required": false,
+            "type": 7
+          },
+          {
+            "name": "channel3",
+            "description": "Third capsule-drop channel",
+            "required": false,
+            "type": 7
+          },
+          {
+            "name": "role",
+            "description": "Role to add, remove, or assign",
+            "required": false,
+            "type": 8
+          }
+        ],
+        "name": "dragon-admin",
+        "description": "[ADMIN ONLY] Choose a clear action, then fill only the options that action needs",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "ec-cooldowns.js",
+      "name": "ec-cooldowns",
+      "data": {
+        "options": [
+          {
+            "name": "user",
+            "description": "Whose cooldowns to view (defaults to you)",
+            "required": false,
+            "type": 6
+          }
+        ],
+        "name": "ec-cooldowns",
+        "description": "View command cooldowns — yours, or peek at another member’s",
+        "type": 1
+      }
+    },
+    {
+      "file": "ec-leaderboard.js",
+      "name": "ec-leaderboard",
+      "data": {
+        "options": [],
+        "name": "ec-leaderboard",
+        "description": "View the richest users in the economy",
+        "type": 1
+      }
+    },
+    {
+      "file": "ec-stats.js",
+      "name": "ec-stats",
+      "data": {
+        "options": [
+          {
+            "name": "player",
+            "description": "Player to inspect (casino section shows anyone; economy shows you)",
+            "required": false,
+            "type": 6
+          }
+        ],
+        "name": "ec-stats",
+        "description": "View your economy and casino statistics",
+        "type": 1
+      }
+    },
+    {
+      "file": "edit.js",
+      "name": "edit",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Economy (wallet / bank)",
+                "value": "economy"
+              },
+              {
+                "name": "Inventory",
+                "value": "inventory"
+              },
+              {
+                "name": "Daily streak",
+                "value": "daily"
+              },
+              {
+                "name": "XP and level",
+                "value": "xp"
+              }
+            ],
+            "name": "action",
+            "description": "What to edit",
+            "required": true
+          },
+          {
+            "name": "target",
+            "description": "User to edit",
+            "required": true,
+            "type": 6
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Set Wallet",
+                "value": "set_wallet"
+              },
+              {
+                "name": "Set Bank",
+                "value": "set_bank"
+              },
+              {
+                "name": "Add to Wallet",
+                "value": "add_wallet"
+              },
+              {
+                "name": "Add to Bank",
+                "value": "add_bank"
+              },
+              {
+                "name": "Remove from Wallet",
+                "value": "remove_wallet"
+              },
+              {
+                "name": "Remove from Bank",
+                "value": "remove_bank"
+              },
+              {
+                "name": "Add Item",
+                "value": "add_item"
+              },
+              {
+                "name": "Remove Item",
+                "value": "remove_item"
+              },
+              {
+                "name": "Clear Inventory",
+                "value": "clear_inventory"
+              }
+            ],
+            "name": "operation",
+            "description": "Economy or inventory operation",
+            "required": false
+          },
+          {
+            "min_value": 0,
+            "type": 4,
+            "name": "amount",
+            "description": "Amount (economy edits)",
+            "required": false
+          },
+          {
+            "min_value": 0,
+            "type": 4,
+            "name": "streak",
+            "description": "Daily streak to set",
+            "required": false
+          },
+          {
+            "type": 4,
+            "name": "xp",
+            "description": "XP to set",
+            "required": false
+          },
+          {
+            "type": 4,
+            "name": "level",
+            "description": "Level to set",
+            "required": false
+          }
+        ],
+        "name": "edit",
+        "description": "[STAFF ONLY] Edit a user's economy, inventory, streak, or XP",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "fish.js",
+      "name": "fish",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "🎣 Cast — go fishing (same as leaving this empty)",
+                "value": "cast"
+              },
+              {
+                "name": "📖 View — species collection log",
+                "value": "view"
+              },
+              {
+                "name": "💰 Sell — sell a fish type & amount",
+                "value": "sell"
+              },
+              {
+                "name": "💰 Sell all — sell everything stored",
+                "value": "sell-all"
+              },
+              {
+                "name": "🛒 Shop — rod, bait & net upgrades",
+                "value": "shop"
+              },
+              {
+                "name": "🌊 Shop location — unlock deeper water",
+                "value": "shop-location"
+              },
+              {
+                "name": "🎒 Inventory — stored fish & loadout",
+                "value": "inventory"
+              }
+            ],
+            "name": "action",
+            "description": "Leave empty to cast (the main game)",
+            "required": false
+          },
+          {
+            "autocomplete": true,
+            "type": 3,
+            "name": "fish",
+            "description": "Sell: fish type to sell",
+            "required": false
+          },
+          {
+            "max_value": 100,
+            "min_value": 1,
+            "type": 4,
+            "name": "amount",
+            "description": "Sell: number of this fish to sell",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "🔍 View gear & prices",
+                "value": "view"
+              },
+              {
+                "name": "🎣 Buy next Rod upgrade",
+                "value": "rod"
+              },
+              {
+                "name": "🪱 Buy next Bait upgrade",
+                "value": "bait"
+              },
+              {
+                "name": "🕸️ Buy next Net upgrade",
+                "value": "net"
+              }
+            ],
+            "name": "gear",
+            "description": "Shop: view gear, or buy the next upgrade for one type",
+            "required": false
+          },
+          {
+            "name": "user",
+            "description": "Inventory: view another angler's fish inventory",
+            "required": false,
+            "type": 6
+          }
+        ],
+        "name": "fish",
+        "description": "Neural Ocean Fishing System — cast, sell, shop, or view your log",
+        "type": 1
+      }
+    },
+    {
+      "file": "galaxy.js",
+      "name": "galaxy",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "🗺️ View — star chart, progress & rebirth stats",
+                "value": "view"
+              },
+              {
+                "name": "🔓 Unlock — permanently unlock a galaxy",
+                "value": "unlock"
+              },
+              {
+                "name": "🚀 Travel — jump to an unlocked galaxy",
+                "value": "travel"
+              },
+              {
+                "name": "♻️ Rebirth — +25% permanent yield",
+                "value": "rebirth"
+              }
+            ],
+            "name": "action",
+            "description": "View the star chart, unlock, travel, or rebirth",
+            "required": true
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "🌌 Andromeda Expanse",
+                "value": "andromeda"
+              },
+              {
+                "name": "🌀 Vortex Spiral — 🪙250,000",
+                "value": "vortex"
+              },
+              {
+                "name": "✨ Quasar Reach — 🪙2,000,000",
+                "value": "quasar"
+              },
+              {
+                "name": "🕳️ Oblivion Field — 🪙15,000,000",
+                "value": "oblivion"
+              },
+              {
+                "name": "♾️ The Singularity — 🪙100,000,000",
+                "value": "singularity"
+              }
+            ],
+            "name": "galaxy",
+            "description": "Unlock/travel: which galaxy",
+            "required": false
+          }
+        ],
+        "name": "galaxy",
+        "description": "Galaxy travel & rebirth — the prestige layer of the mining grid",
+        "type": 1
+      }
+    },
+    {
+      "file": "game-night.js",
+      "name": "game-night",
+      "data": {
+        "options": [],
+        "name": "game-night",
+        "description": "The Game Night hub — every party game on the station",
+        "type": 1
+      }
+    },
+    {
+      "file": "game-pings.js",
+      "name": "game-pings",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "name": "reason",
+            "description": "What game / when (shown in the broadcast)",
+            "required": true
+          }
+        ],
+        "name": "game-pings",
+        "description": "Ping the Game Ping role with a game invite",
+        "type": 1
+      }
+    },
+    {
+      "file": "games.js",
+      "name": "games",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "🎲 5 Dice — roll, keep, and reroll five dice",
+                "value": "5dice"
+              },
+              {
+                "name": "☠️ Hangman — guess the hidden word",
+                "value": "hangman"
+              },
+              {
+                "name": "📈 High/Low — bet on the next card",
+                "value": "highlow"
+              },
+              {
+                "name": "💡 Lights Out — switch off every light",
+                "value": "lightsout"
+              },
+              {
+                "name": "🧠 Mastermind — crack the hidden color code",
+                "value": "mastermind"
+              },
+              {
+                "name": "🧩 Match Pairs — find all the hidden pairs",
+                "value": "matchpairs"
+              },
+              {
+                "name": "✊ RPS — rock paper scissors",
+                "value": "rps"
+              },
+              {
+                "name": "⭕ Tic-Tac-Toe — beat the bot",
+                "value": "tictactoe"
+              },
+              {
+                "name": "🏆 Tic-Tac-Toe Ladder — rated player-vs-player Elo",
+                "value": "tttladder"
+              }
+            ],
+            "name": "game",
+            "description": "Which game to play (leave empty for the lounge panels)",
+            "required": false
+          },
+          {
+            "max_value": 1000,
+            "min_value": 10,
+            "type": 4,
+            "name": "bet",
+            "description": "High/Low only: amount to wager (10-1000)",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "📚 General",
+                "value": "general"
+              },
+              {
+                "name": "🐾 Animals",
+                "value": "animals"
+              },
+              {
+                "name": "🍕 Food",
+                "value": "food"
+              },
+              {
+                "name": "🌿 Nature",
+                "value": "nature"
+              }
+            ],
+            "name": "category",
+            "description": "Hangman only: word category",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Easy",
+                "value": "easy"
+              },
+              {
+                "name": "Normal",
+                "value": "normal"
+              },
+              {
+                "name": "Medium",
+                "value": "medium"
+              },
+              {
+                "name": "Hard",
+                "value": "hard"
+              },
+              {
+                "name": "Extreme",
+                "value": "extreme"
+              }
+            ],
+            "name": "difficulty",
+            "description": "Hangman/Lights Out/Mastermind: difficulty",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Safe",
+                "value": "safe"
+              },
+              {
+                "name": "Classic",
+                "value": "classic"
+              },
+              {
+                "name": "Aggressive",
+                "value": "aggressive"
+              }
+            ],
+            "name": "preset",
+            "description": "High/Low only: game preset",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Play",
+                "value": "play"
+              },
+              {
+                "name": "Daily",
+                "value": "daily"
+              },
+              {
+                "name": "Speedrun",
+                "value": "speedrun"
+              },
+              {
+                "name": "Stats",
+                "value": "stats"
+              },
+              {
+                "name": "Solo",
+                "value": "solo"
+              },
+              {
+                "name": "PvP",
+                "value": "pvp"
+              }
+            ],
+            "name": "mode",
+            "description": "Mode — per game: Play/Daily/Speedrun/Stats or Solo/PvP (High/Low)",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "🎮 Play — puzzle with a difficulty choice",
+                "value": "play"
+              },
+              {
+                "name": "📅 Daily — today’s seeded puzzle",
+                "value": "daily"
+              },
+              {
+                "name": "⚡ Challenge — high-reward puzzle",
+                "value": "challenge"
+              },
+              {
+                "name": "💡 Hint — hint for your active game",
+                "value": "hint"
+              },
+              {
+                "name": "↩️ Undo — undo your last move",
+                "value": "undo"
+              },
+              {
+                "name": "🔄 Reset — reset your active board",
+                "value": "reset"
+              },
+              {
+                "name": "🚪 Quit — end your active game",
+                "value": "quit"
+              },
+              {
+                "name": "📊 Stats — your record",
+                "value": "stats"
+              },
+              {
+                "name": "🏆 Leaderboard — top solvers",
+                "value": "leaderboard"
+              }
+            ],
+            "name": "action",
+            "description": "Lights Out only: what to do",
+            "required": false
+          },
+          {
+            "name": "duplicates",
+            "description": "Mastermind only: allow duplicate colors",
+            "required": false,
+            "type": 5
+          },
+          {
+            "name": "opponent",
+            "description": "Tic-Tac-Toe Ladder only: who to challenge to a rated match",
+            "required": false,
+            "type": 6
+          }
+        ],
+        "name": "games",
+        "description": "All minigames: 5dice · hangman · highlow · lightsout · mastermind · matchpairs · rps · tictactoe",
+        "type": 1
+      }
+    },
+    {
+      "file": "giveaway.js",
+      "name": "giveaway",
+      "data": {
+        "options": [
+          {
+            "max_value": 1000000,
+            "min_value": 1,
+            "type": 4,
+            "name": "amount",
+            "description": "Credits awarded to the winner",
+            "required": true
+          },
+          {
+            "max_value": 30,
+            "min_value": 1,
+            "type": 4,
+            "name": "days",
+            "description": "Entry window in days",
+            "required": true
+          }
+        ],
+        "name": "giveaway",
+        "description": "[ADMIN ONLY] Launch a credit giveaway",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "help.js",
+      "name": "help",
+      "data": {
+        "options": [],
+        "name": "help",
+        "description": "Open the help hub and take a short tour",
+        "type": 1
+      }
+    },
+    {
+      "file": "hs-admin.js",
+      "name": "hs-admin",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Record a player highscore",
+                "value": "set"
+              },
+              {
+                "name": "Post/sync the leaderboards",
+                "value": "display"
+              }
+            ],
+            "name": "action",
+            "description": "What to do",
+            "required": true
+          },
+          {
+            "name": "user",
+            "description": "Player to record (for set)",
+            "required": false,
+            "type": 6
+          },
+          {
+            "min_value": 0,
+            "type": 4,
+            "name": "score",
+            "description": "Highscore value (for set)",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "🥊 FFA",
+                "value": "ffa"
+              },
+              {
+                "name": "🔥 FORGE",
+                "value": "forge"
+              }
+            ],
+            "name": "mode",
+            "description": "Leaderboard mode (default: FFA — or all modes for display)",
+            "required": false
+          },
+          {
+            "type": 3,
+            "name": "note",
+            "description": "Optional note, e.g. the game or event",
+            "required": false
+          }
+        ],
+        "name": "hs-admin",
+        "description": "[ADMIN ONLY] Record and sync Netquel highscores",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "hs.js",
+      "name": "hs",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Show a highscore (yours or a player's)",
+                "value": "show"
+              },
+              {
+                "name": "Show the global leaderboard here",
+                "value": "top"
+              }
+            ],
+            "name": "action",
+            "description": "Show a player highscore or the leaderboard (default: show)",
+            "required": false
+          },
+          {
+            "name": "user",
+            "description": "Player to inspect (for show)",
+            "required": false,
+            "type": 6
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "🥊 FFA",
+                "value": "ffa"
+              },
+              {
+                "name": "🔥 FORGE",
+                "value": "forge"
+              }
+            ],
+            "name": "mode",
+            "description": "Leaderboard mode",
+            "required": false
+          }
+        ],
+        "name": "hs",
+        "description": "View Netquel highscores",
+        "type": 1
+      }
+    },
+    {
+      "file": "inventory.js",
+      "name": "inventory",
+      "data": {
+        "options": [
+          {
+            "name": "user",
+            "description": "View another player's items",
+            "required": false,
+            "type": 6
+          }
+        ],
+        "name": "inventory",
+        "description": "View your shop item inventory",
+        "type": 1
+      }
+    },
+    {
+      "file": "invest.js",
+      "name": "invest",
+      "data": {
+        "options": [
+          {
+            "autocomplete": true,
+            "type": 3,
+            "name": "ore",
+            "description": "Ore to take a position on (defaults to the live round)",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Long — the price rises",
+                "value": "long"
+              },
+              {
+                "name": "Short — the price falls",
+                "value": "short"
+              }
+            ],
+            "name": "direction",
+            "description": "Which way the price moves — omit to open the panel",
+            "required": false
+          },
+          {
+            "max_value": 5000000,
+            "min_value": 1000,
+            "type": 4,
+            "name": "amount",
+            "description": "Credits to stake (default 1,000)",
+            "required": false
+          }
+        ],
+        "name": "invest",
+        "description": "Bet credits on where an ore price moves — contrarian payouts for the only player on the winning side",
+        "type": 1
+      }
+    },
+    {
+      "file": "item-give.js",
+      "name": "item-give",
+      "data": {
+        "options": [
+          {
+            "name": "target",
+            "description": "User to give to",
+            "required": true,
+            "type": 6
+          }
+        ],
+        "name": "item-give",
+        "description": "Open a guided picker to give an item or stored fish to another user",
+        "type": 1
+      }
+    },
+    {
+      "file": "jailed.js",
+      "name": "jailed",
+      "data": {
+        "options": [
+          {
+            "name": "user",
+            "description": "User to jail",
+            "required": true,
+            "type": 6
+          },
+          {
+            "type": 3,
+            "name": "reason",
+            "description": "Reason for jailing",
+            "required": true
+          }
+        ],
+        "name": "jailed",
+        "description": "[STAFF ONLY] Jail a user with a reason",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "job.js",
+      "name": "job",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "List — browse career clearances",
+                "value": "list"
+              },
+              {
+                "name": "Apply — request your next clearance",
+                "value": "apply"
+              }
+            ],
+            "name": "action",
+            "description": "Browse the archive or apply for your next clearance",
+            "required": false
+          }
+        ],
+        "name": "job",
+        "description": "Career system: browse clearances or apply for promotion",
+        "type": 1
+      }
+    },
+    {
+      "file": "level-leaderboard.js",
+      "name": "level-leaderboard",
+      "data": {
+        "options": [],
+        "name": "level-leaderboard",
+        "description": "View the top XP users.",
+        "type": 1
+      }
+    },
+    {
+      "file": "lottery.js",
+      "name": "lottery",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Join — enter with an amount",
+                "value": "join"
+              },
+              {
+                "name": "Status — view current pool & players",
+                "value": "status"
+              },
+              {
+                "name": "Odds — view entry probabilities",
+                "value": "odds"
+              }
+            ],
+            "name": "action",
+            "description": "Join the lottery, check status, or view odds",
+            "required": true
+          },
+          {
+            "type": 4,
+            "name": "amount",
+            "description": "Amount to enter (join only)",
+            "required": false
+          }
+        ],
+        "name": "lottery",
+        "description": "Neural Lottery System",
+        "type": 1
+      }
+    },
+    {
+      "file": "main-hub.js",
+      "name": "main-hub",
+      "data": {
+        "options": [
+          {
+            "name": "user",
+            "description": "User whose hub to view",
+            "required": false,
+            "type": 6
+          }
+        ],
+        "name": "main-hub",
+        "description": "Your Dragon Code command center: balances and mining operation overview",
+        "type": 1
+      }
+    },
+    {
+      "file": "market.js",
+      "name": "market",
+      "data": {
+        "options": [],
+        "name": "market",
+        "description": "View live ore prices and market events",
+        "type": 1
+      }
+    },
+    {
+      "file": "mine.js",
+      "name": "mine",
+      "data": {
+        "options": [],
+        "name": "mine",
+        "description": "Complete one quick mining run for ore, XP, and mining-bank credits",
+        "type": 1
+      }
+    },
+    {
+      "file": "mining-inventory.js",
+      "name": "mining-inventory",
+      "data": {
+        "options": [
+          {
+            "name": "user",
+            "description": "View another player's mining inventory",
+            "required": false,
+            "type": 6
+          }
+        ],
+        "name": "mining-inventory",
+        "description": "View your mining inventory: ores, refined materials, artifacts, drones and crew",
+        "type": 1
+      }
+    },
+    {
+      "file": "mining.js",
+      "name": "mining",
+      "data": {
+        "options": [],
+        "name": "mining",
+        "description": "Mining hub — guided panels: drill, drones, refinery, boosts, crew, contracts, claims, stats",
+        "type": 1
+      }
+    },
+    {
+      "file": "nextcount.js",
+      "name": "nextcount",
+      "data": {
+        "options": [],
+        "name": "nextcount",
+        "description": "Privately check the next number for the counting channel",
+        "type": 1
+      }
+    },
+    {
+      "file": "open-box.js",
+      "name": "open-box",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "🎁 Open boxes",
+                "value": "open"
+              },
+              {
+                "name": "⚙️ Toggle auto-open on purchase",
+                "value": "auto"
+              }
+            ],
+            "name": "mode",
+            "description": "Open boxes now, or toggle auto-open when purchased",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Mystery Box",
+                "value": "mystery_box"
+              },
+              {
+                "name": "Lucky Mystery Box",
+                "value": "lucky_mystery"
+              }
+            ],
+            "name": "box_type",
+            "description": "Type of box to open",
+            "required": false
+          },
+          {
+            "max_value": 10,
+            "min_value": 1,
+            "type": 4,
+            "name": "amount",
+            "description": "Amount to open (default: 1)",
+            "required": false
+          },
+          {
+            "name": "enabled",
+            "description": "Auto-open enabled (mode:auto only)",
+            "required": false,
+            "type": 5
+          }
+        ],
+        "name": "open-box",
+        "description": "Open your mystery boxes (mode:auto toggles auto-open on purchase)",
+        "type": 1
+      }
+    },
+    {
+      "file": "ping.js",
+      "name": "ping",
+      "data": {
+        "options": [],
+        "name": "ping",
+        "description": "Display bot and API latency.",
+        "type": 1
+      }
+    },
+    {
+      "file": "play-cards.js",
+      "name": "play-cards",
+      "data": {
+        "options": [
+          {
+            "name": "player2",
+            "description": "First opponent",
+            "required": false,
+            "type": 6
+          },
+          {
+            "name": "player3",
+            "description": "Second opponent",
+            "required": false,
+            "type": 6
+          },
+          {
+            "name": "player4",
+            "description": "Third opponent",
+            "required": false,
+            "type": 6
+          },
+          {
+            "max_value": 3,
+            "min_value": 0,
+            "type": 4,
+            "name": "bots",
+            "description": "Add 0-3 bots",
+            "required": false
+          }
+        ],
+        "name": "play-cards",
+        "description": "Play Golf — a 2-4 player card game with hidden hands and a knock",
+        "type": 1
+      }
+    },
+    {
+      "file": "post-commands-list.js",
+      "name": "post-commands-list",
+      "data": {
+        "options": [],
+        "name": "post-commands-list",
+        "description": "[ADMIN ONLY] Post the full commands list in this channel",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "prestige.js",
+      "name": "prestige",
+      "data": {
+        "options": [],
+        "name": "prestige",
+        "description": "Prestige after reaching required streak",
+        "type": 1
+      }
+    },
+    {
+      "file": "profile.js",
+      "name": "profile",
+      "data": {
+        "options": [
+          {
+            "name": "user",
+            "description": "View another player's profile",
+            "required": false,
+            "type": 6
+          }
+        ],
+        "name": "profile",
+        "description": "Your Dragon Hatchery: pets, eggs, quests, badges, titles and dragon racing",
+        "type": 1
+      }
+    },
+    {
+      "file": "rank.js",
+      "name": "rank",
+      "data": {
+        "options": [
+          {
+            "name": "user",
+            "description": "User to view",
+            "required": false,
+            "type": 6
+          }
+        ],
+        "name": "rank",
+        "description": "View your level and XP.",
+        "type": 1
+      }
+    },
+    {
+      "file": "remind.js",
+      "name": "remind",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "name": "time",
+            "description": "How far ahead — 45m, 2h, 1d, 2h30m (a bare number is minutes)",
+            "required": false
+          },
+          {
+            "type": 3,
+            "name": "message",
+            "description": "What to remind you about",
+            "required": false,
+            "max_length": 400
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Set — schedule a new reminder",
+                "value": "set"
+              },
+              {
+                "name": "List — show what is pending",
+                "value": "list"
+              },
+              {
+                "name": "Cancel — remove one by id",
+                "value": "cancel"
+              }
+            ],
+            "name": "action",
+            "description": "Set a reminder, list yours, or cancel one",
+            "required": false
+          },
+          {
+            "min_value": 1,
+            "type": 4,
+            "name": "id",
+            "description": "Reminder id to cancel (see action:list)",
+            "required": false
+          }
+        ],
+        "name": "remind",
+        "description": "Get a private DM reminder later — e.g. remind me in 2h to claim the contract",
+        "type": 1
+      }
+    },
+    {
+      "file": "reset.js",
+      "name": "reset",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Everything (economy, stats, inventory)",
+                "value": "user"
+              },
+              {
+                "name": "Stats only",
+                "value": "stats"
+              },
+              {
+                "name": "Wallet and bank",
+                "value": "wallet"
+              },
+              {
+                "name": "Inventory",
+                "value": "inventory"
+              },
+              {
+                "name": "XP and level",
+                "value": "xp"
+              }
+            ],
+            "name": "action",
+            "description": "What to reset",
+            "required": true
+          },
+          {
+            "name": "target",
+            "description": "User to reset",
+            "required": false,
+            "type": 6
+          },
+          {
+            "name": "everyone",
+            "description": "Reset for EVERY member (wallet, inventory, or xp)",
+            "required": false,
+            "type": 5
+          }
+        ],
+        "name": "reset",
+        "description": "[ADMIN ONLY] Reset user economy data",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "rob.js",
+      "name": "rob",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Player — rob someone's wallet",
+                "value": "player"
+              },
+              {
+                "name": "Bank — team heist (3-6 players)",
+                "value": "bank"
+              }
+            ],
+            "name": "type",
+            "description": "What are you robbing?",
+            "required": true
+          },
+          {
+            "name": "target",
+            "description": "Player to rob / user whose bank to rob",
+            "required": false,
+            "type": 6
+          },
+          {
+            "name": "slashdragon",
+            "description": "(Bank only) Target SlashDragon's bank instead",
+            "required": false,
+            "type": 5
+          }
+        ],
+        "name": "rob",
+        "description": "Crime system: rob players or organize bank heists",
+        "type": 1
+      }
+    },
+    {
+      "file": "roulette.js",
+      "name": "roulette",
+      "data": {
+        "options": [
+          {
+            "min_value": 100,
+            "type": 4,
+            "name": "amount",
+            "description": "How much to bet (minimum 🪙 100)",
+            "required": true
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "🔴 Red (pays 1:1)",
+                "value": "red"
+              },
+              {
+                "name": "⚫ Black (pays 1:1)",
+                "value": "black"
+              },
+              {
+                "name": "🎣 Odd (pays 1:1)",
+                "value": "odd"
+              },
+              {
+                "name": "🔖 Even (pays 1:1)",
+                "value": "even"
+              },
+              {
+                "name": "📉 Low 1-18 (pays 1:1)",
+                "value": "low"
+              },
+              {
+                "name": "📈 High 19-36 (pays 1:1)",
+                "value": "high"
+              },
+              {
+                "name": "1️⃣ 1st Dozen 1-12 (pays 2:1)",
+                "value": "d1"
+              },
+              {
+                "name": "2️⃣ 2nd Dozen 13-24 (pays 2:1)",
+                "value": "d2"
+              },
+              {
+                "name": "3️⃣ 3rd Dozen 25-36 (pays 2:1)",
+                "value": "d3"
+              },
+              {
+                "name": "🧱 Column 1 (pays 2:1)",
+                "value": "c1"
+              },
+              {
+                "name": "🧱 Column 2 (pays 2:1)",
+                "value": "c2"
+              },
+              {
+                "name": "🧱 Column 3 (pays 2:1)",
+                "value": "c3"
+              },
+              {
+                "name": "🟢 Straight-up 0 (pays 35:1)",
+                "value": "n0"
+              },
+              {
+                "name": "🟢 Straight-up 00 (pays 35:1)",
+                "value": "n00"
+              }
+            ],
+            "name": "bet_type",
+            "description": "Bet on a color or area of the felt (skip this if betting a number)",
+            "required": false
+          },
+          {
+            "max_value": 36,
+            "min_value": 0,
+            "type": 4,
+            "name": "number",
+            "description": "Straight-up on a single number 0-36 (pays 35:1) — skips bet_type",
+            "required": false
+          }
+        ],
+        "name": "roulette",
+        "description": "Spin the American roulette wheel — pick a color or a number, place your amount, spin",
+        "type": 1
+      }
+    },
+    {
+      "file": "say.js",
+      "name": "say",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "name": "message",
+            "description": "The message to send",
+            "required": true
+          }
+        ],
+        "name": "say",
+        "description": "[ADMIN ONLY] 📢 Make the bot send a message.",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "scratchcard.js",
+      "name": "scratchcard",
+      "data": {
+        "options": [],
+        "name": "scratchcard",
+        "description": "Buy and scratch a hidden reward card",
+        "type": 1
+      }
+    },
+    {
+      "file": "see-users-time.js",
+      "name": "see-users-time",
+      "data": {
+        "options": [
+          {
+            "name": "user",
+            "description": "User to check",
+            "required": true,
+            "type": 6
+          }
+        ],
+        "name": "see-users-time",
+        "description": "View a user timezone, current time and sleep schedule.",
+        "type": 1
+      }
+    },
+    {
+      "file": "sell.js",
+      "name": "sell",
+      "data": {
+        "options": [],
+        "name": "sell",
+        "description": "Sell your mined ores for credits",
+        "type": 1
+      }
+    },
+    {
+      "file": "server-rules.js",
+      "name": "server-rules",
+      "data": {
+        "options": [],
+        "name": "server-rules",
+        "description": "[ADMIN ONLY] Displays the server rules",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "set-cooldown.js",
+      "name": "set-cooldown",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "💼 Work",
+                "value": "work"
+              },
+              {
+                "name": "🎣 Fish",
+                "value": "fish"
+              },
+              {
+                "name": "⛏️ Mine (base — tiers shift too)",
+                "value": "mine"
+              },
+              {
+                "name": "🔪 Crime",
+                "value": "crime"
+              },
+              {
+                "name": "🙏 Beg",
+                "value": "beg"
+              },
+              {
+                "name": "🔫 Rob",
+                "value": "rob_player"
+              },
+              {
+                "name": "🏦 Bank Robbery",
+                "value": "rob_bank"
+              },
+              {
+                "name": "🎫 Scratchcard",
+                "value": "scratchcard"
+              },
+              {
+                "name": "🎮 Games (All)",
+                "value": "games"
+              },
+              {
+                "name": "🎲 Five Dice",
+                "value": "fivedice"
+              },
+              {
+                "name": "🃏 Blackjack",
+                "value": "blackjack"
+              },
+              {
+                "name": "🧩 Match Pairs",
+                "value": "matchpairs"
+              },
+              {
+                "name": "💡 Lights Out",
+                "value": "lightsout"
+              },
+              {
+                "name": "🧠 Mastermind",
+                "value": "mastermind"
+              },
+              {
+                "name": "☠️ Hangman",
+                "value": "hangman"
+              },
+              {
+                "name": "📈 High/Low",
+                "value": "highlow"
+              },
+              {
+                "name": "✂️ Rock Paper Scissors",
+                "value": "rps"
+              },
+              {
+                "name": "⭕ Tic-Tac-Toe",
+                "value": "tictactoe"
+              },
+              {
+                "name": "📢 Staff Ping (/staff)",
+                "value": "ping:staff"
+              },
+              {
+                "name": "🎮 Game Ping (/game-pings)",
+                "value": "ping:game-pings"
+              }
+            ],
+            "name": "command",
+            "description": "Command to configure",
+            "required": true
+          },
+          {
+            "max_value": 10080,
+            "min_value": 0,
+            "type": 4,
+            "name": "minutes",
+            "description": "Duration in minutes; 0 disables the cooldown",
+            "required": true
+          }
+        ],
+        "name": "set-cooldown",
+        "description": "[ADMIN ONLY] Configure an economy command cooldown",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "set-count.js",
+      "name": "set-count",
+      "data": {
+        "options": [
+          {
+            "min_value": 1,
+            "type": 4,
+            "name": "number",
+            "description": "The next number users must send",
+            "required": true
+          }
+        ],
+        "name": "set-count",
+        "description": "[ADMIN ONLY] Set the next number in the counting channel",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "set-sleep.js",
+      "name": "set-sleep",
+      "data": {
+        "options": [],
+        "name": "set-sleep",
+        "description": "Set your timezone and sleep schedule.",
+        "type": 1
+      }
+    },
+    {
+      "file": "set.js",
+      "name": "set",
+      "data": {
+        "options": [
+          {
+            "name": "user",
+            "description": "Player to record",
+            "required": true,
+            "type": 6
+          },
+          {
+            "min_value": 0,
+            "type": 4,
+            "name": "score",
+            "description": "Highscore value",
+            "required": true
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "🥊 FFA",
+                "value": "ffa"
+              },
+              {
+                "name": "🔥 FORGE",
+                "value": "forge"
+              }
+            ],
+            "name": "mode",
+            "description": "Leaderboard mode (default: FFA)",
+            "required": false
+          },
+          {
+            "type": 3,
+            "name": "note",
+            "description": "Optional note, e.g. the game or event",
+            "required": false
+          }
+        ],
+        "name": "set",
+        "description": "[ADMIN ONLY] Set bot-managed records",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "shop.js",
+      "name": "shop",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "View — browse all items",
+                "value": "view"
+              },
+              {
+                "name": "Buy — purchase an item",
+                "value": "buy"
+              }
+            ],
+            "name": "action",
+            "description": "Browse the shop or buy an item",
+            "required": false
+          },
+          {
+            "autocomplete": true,
+            "type": 3,
+            "name": "item",
+            "description": "Item to buy (start typing for suggestions)",
+            "required": false
+          },
+          {
+            "max_value": 10,
+            "min_value": 1,
+            "type": 4,
+            "name": "quantity",
+            "description": "Quantity to buy (default: 1)",
+            "required": false
+          }
+        ],
+        "name": "shop",
+        "description": "The Neural Shop: browse items or buy",
+        "type": 1
+      }
+    },
+    {
+      "file": "staff-information.js",
+      "name": "staff-information",
+      "data": {
+        "options": [],
+        "name": "staff-information",
+        "description": "[ADMIN ONLY] View staff roles and reporting guidance.",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "staff.js",
+      "name": "staff",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "name": "reason",
+            "description": "Reason for staff ping (optional)",
+            "required": false
+          }
+        ],
+        "name": "staff",
+        "description": "[Important] Broadcast encrypted staff signal (once per 30 min)",
+        "type": 1
+      }
+    },
+    {
+      "file": "swear.js",
+      "name": "swear",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Leaderboard — top swear counts",
+                "value": "leaderboard"
+              },
+              {
+                "name": "Check — a user's swear count",
+                "value": "check"
+              },
+              {
+                "name": "Add — add swear counts (admin/mod)",
+                "value": "add"
+              },
+              {
+                "name": "Remove — remove swear counts (admin/mod)",
+                "value": "remove"
+              }
+            ],
+            "name": "action",
+            "description": "What to do",
+            "required": true
+          },
+          {
+            "name": "user",
+            "description": "Target user (required for check/add/remove)",
+            "required": false,
+            "type": 6
+          },
+          {
+            "max_value": 1000000,
+            "min_value": 1,
+            "type": 4,
+            "name": "amount",
+            "description": "Number of swear counts to add or remove (admin)",
+            "required": false
+          }
+        ],
+        "name": "swear",
+        "description": "[STAFF ONLY] Swear jar: view the leaderboard or add/remove swear counts",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "time-at.js",
+      "name": "time-at",
+      "data": {
+        "options": [
+          {
+            "name": "target",
+            "description": "The other user",
+            "required": true,
+            "type": 6
+          },
+          {
+            "type": 3,
+            "name": "time",
+            "description": "The time to convert — \"3:30pm\", \"15:30\", \"3 pm\"",
+            "required": true
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Mine — show it in their timezone",
+                "value": "you"
+              },
+              {
+                "name": "Theirs — show it in my timezone",
+                "value": "them"
+              }
+            ],
+            "name": "clock",
+            "description": "Whose clock is that time on? Defaults to yours.",
+            "required": false
+          }
+        ],
+        "name": "time-at",
+        "description": "Convert a time between your timezone and another user's.",
+        "type": 1
+      }
+    },
+    {
+      "file": "toggle-ping.js",
+      "name": "toggle-ping",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "💼 Work Ping",
+                "value": "work"
+              },
+              {
+                "name": "🎣 Fish Ping",
+                "value": "fish"
+              },
+              {
+                "name": "⛏️ Mine Ping",
+                "value": "mine"
+              },
+              {
+                "name": "🐉 Slash Ping (host only)",
+                "value": "slash"
+              },
+              {
+                "name": "⚡ Light Ping (Light & host only)",
+                "value": "light"
+              },
+              {
+                "name": "🌐 All Pings (flip everything at once)",
+                "value": "all"
+              }
+            ],
+            "name": "ping",
+            "description": "Which ping do you want to toggle?",
+            "required": true
+          }
+        ],
+        "name": "toggle-ping",
+        "description": "Turn one of your pings (work/fish/mine/all) — or the host's slash ping — on or off",
+        "type": 1
+      }
+    },
+    {
+      "file": "trade.js",
+      "name": "trade",
+      "data": {
+        "options": [
+          {
+            "name": "user",
+            "description": "Who to trade with (leave blank to view your open trades)",
+            "required": false,
+            "type": 6
+          },
+          {
+            "type": 3,
+            "name": "give-items",
+            "description": "What you give, e.g. coffee x2, lucky_dice",
+            "required": false
+          },
+          {
+            "min_value": 0,
+            "type": 4,
+            "name": "give-credits",
+            "description": "Credits you give",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Wallet",
+                "value": "wallet"
+              },
+              {
+                "name": "Bank",
+                "value": "bank"
+              }
+            ],
+            "name": "give-account",
+            "description": "Where your credits come from",
+            "required": false
+          },
+          {
+            "type": 3,
+            "name": "want-items",
+            "description": "What you would like back (shown to the other player as a request)",
+            "required": false
+          },
+          {
+            "min_value": 0,
+            "type": 4,
+            "name": "want-credits",
+            "description": "Credits you would like back (a request)",
+            "required": false
+          }
+        ],
+        "name": "trade",
+        "description": "Trade items and credits with another player — both sides must confirm",
+        "type": 1
+      }
+    },
+    {
+      "file": "transfer.js",
+      "name": "transfer",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Mining bank",
+                "value": "mining_bank"
+              },
+              {
+                "name": "Wallet",
+                "value": "wallet"
+              }
+            ],
+            "name": "source",
+            "description": "Account to transfer credits from",
+            "required": true
+          },
+          {
+            "type": 4,
+            "name": "amount",
+            "description": "Amount to transfer (or -1 for all)",
+            "required": true
+          }
+        ],
+        "name": "transfer",
+        "description": "Transfer credits from mining bank or wallet to your main bank",
+        "type": 1
+      }
+    },
+    {
+      "file": "ui-style.js",
+      "name": "ui-style",
+      "data": {
+        "options": [],
+        "name": "ui-style",
+        "description": "Choose high-tech or normal command styling.",
+        "type": 1
+      }
+    },
+    {
+      "file": "uno-play.js",
+      "name": "uno-play",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Vs bot (you and a bot)",
+                "value": "bot"
+              },
+              {
+                "name": "2 players",
+                "value": "2"
+              },
+              {
+                "name": "3 players",
+                "value": "3"
+              },
+              {
+                "name": "4 players",
+                "value": "4"
+              }
+            ],
+            "name": "mode",
+            "description": "How many players",
+            "required": false
+          },
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Normal (no stacking)",
+                "value": "normal"
+              },
+              {
+                "name": "Stack (+2/+4 stacking)",
+                "value": "stack"
+              },
+              {
+                "name": "Spicy (any draw stacks, free +4s)",
+                "value": "spicy"
+              }
+            ],
+            "name": "rules",
+            "description": "Rule set: Normal, Stack or Spicy",
+            "required": false
+          }
+        ],
+        "name": "uno-play",
+        "description": "Open an UNO table in the UNO channel",
+        "type": 1
+      }
+    },
+    {
+      "file": "unverify.js",
+      "name": "unverify",
+      "data": {
+        "options": [
+          {
+            "name": "user",
+            "description": "User to unverify",
+            "required": true,
+            "type": 6
+          }
+        ],
+        "name": "unverify",
+        "description": "[STAFF ONLY] Unverify a user",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "verify.js",
+      "name": "verify",
+      "data": {
+        "options": [],
+        "name": "verify",
+        "description": "[ADMIN ONLY] Creates the verification terminal.",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    },
+    {
+      "file": "work.js",
+      "name": "work",
+      "data": {
+        "options": [],
+        "name": "work",
+        "description": "Complete a career assignment and earn credits",
+        "type": 1
+      }
+    },
+    {
+      "file": "yearly-recap.js",
+      "name": "yearly-recap",
+      "data": {
+        "options": [
+          {
+            "type": 3,
+            "choices": [
+              {
+                "name": "Preview — show a recap here",
+                "value": "preview"
+              },
+              {
+                "name": "Send — DM recap(s) to eligible members",
+                "value": "send"
+              },
+              {
+                "name": "Status — delivery counts and configured year",
+                "value": "status"
+              },
+              {
+                "name": "Set year — configure the reporting year",
+                "value": "set-year"
+              }
+            ],
+            "name": "action",
+            "description": "What to do",
+            "required": true
+          },
+          {
+            "max_value": 2100,
+            "min_value": 2000,
+            "type": 4,
+            "name": "year",
+            "description": "Reporting year (2000–2100); defaults to the configured/current year",
+            "required": false
+          },
+          {
+            "name": "user",
+            "description": "Preview or send for one member only",
+            "required": false,
+            "type": 6
+          }
+        ],
+        "name": "yearly-recap",
+        "description": "[ADMIN] Preview, DM, or configure the annual member recap",
+        "default_member_permissions": "8",
+        "type": 1
+      }
+    }
+  ]
+}

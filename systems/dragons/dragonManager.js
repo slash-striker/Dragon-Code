@@ -7,8 +7,8 @@
  * ACTIVE pet applies its trait as a passive bonus to mining, fishing, robbing
  * and heists.
  *
- * Side rivalry: 'good' eggs hatch Dragonflight dragons, 'evil' eggs hatch
- * Onslaught beasts. Season stats keep a server-wide scoreboard so the two
+ * Type rivalry: 'good' eggs hatch Light side dragons, 'evil' eggs hatch
+ * Dark side dragons. Season stats keep a server-wide scoreboard so the two
  * sides compete for the bigger flock.
  *
  * All random rolls accept an injected `rng` so the flow is unit-testable.

@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const db = require('../database');
-const { getColor, formatTitle, formatDescription, isHighTech } = require('../systems/economy/uiStyleHelper');
+const { getColor, formatTitle, formatDescription, isHighTech } = require('../systems/ui/style.js');
 
 /*
  * /birthday [user]  — check anyone's registered birthday.

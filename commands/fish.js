@@ -12,7 +12,7 @@ const {
 const db = require('../database');
 const { addItem } = require('../systems/economy/inventoryh');
 const { setCooldown, getRemainingTime, formatRemainingTime } = require('../systems/economy/cooldownManager');
-const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/economy/uiStyleHelper');
+const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/ui/style.js');
 const { getUser } = require('../systems/economy/userManager');
 const { getItemQuantity, removeItem } = require('../systems/economy/shopItems');
 const {
@@ -1510,7 +1510,7 @@ async function runFishingGame(interaction) {
                         catchEmbed.addFields({
                             name: '🥚 DRAGON EGG FOUND',
                             value: `${eggType?.emoji || '🥚'} **${eggType?.name || 'Mystery Egg'}** — ${eggStyle.emoji} ${eggStyle.label}\n` +
-                                (eggDrop.side === 'evil' ? '🩸 Onslaught bloodline' : '🌌 Dragonflight bloodline') +
+                                (eggDrop.side === 'evil' ? '🩸 Dark side bloodline' : '🌌 Light side bloodline') +
                                 `\nIncubate it from \`/profile\` → **Eggs** (${Math.round((eggType?.incubateMs || 0) / 3_600_000)}h).`,
                             inline: false
                         });

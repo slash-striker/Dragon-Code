@@ -25,8 +25,8 @@ const TITLES = [
     { id: 'ember_hoarder_title', name: 'Ember Hoarder', price: 22000000, color: 0xff8c00, description: 'A hoard worth melting down.', requirement: { kind: 'badge', badgeId: 'ember_hoarder' } },
     { id: 'grid_sovereign', name: 'Grid Sovereign', price: 25000000, color: 0x00e5ff, description: 'The neon crown of the economy.', requirement: { kind: 'open' } },
     { id: 'hoardbreaker', name: 'Hoardbreaker', price: 30000000, color: 0x6c3483, description: 'You break what others hoard.', requirement: { kind: 'open' } },
-    { id: 'warden_ember_hoard', name: 'Warden of the Ember Hoard', price: 0, color: 0xff4500, description: 'Raised the legendary KnightFury. The good side answers to you.', requirement: { kind: 'badge', badgeId: 'knightfury_keeper' } },
-    { id: 'scourge_onslaught', name: 'Scourge of the Onslaught', price: 0, color: 0x8b0000, description: 'Command five beasts. The bad side answers to you.', requirement: { kind: 'badge', badgeId: 'alpha_beast' } },
+    { id: 'warden_ember_hoard', name: 'Warden of the Ember Hoard', price: 0, color: 0xff4500, description: 'Raised Nightfury, apex dragon of the Light side. The Light side answers to you.', requirement: { kind: 'badge', badgeId: 'knightfury_keeper' } },
+    { id: 'scourge_onslaught', name: 'Scourge of the Dark Side', price: 0, color: 0x8b0000, description: 'Command five Dark side dragons. The Dark side answers to you.', requirement: { kind: 'badge', badgeId: 'alpha_beast' } },
     { id: 'circuit_champion', name: 'Champion of the Circuit', price: 0, color: 0xf1c40f, description: 'Three dragon races won.', requirement: { kind: 'raceWins', min: 3 } },
     { id: 'elo_grandmaster', name: 'Grid Grandmaster', price: 0, color: 0x00e5ff, description: 'Two thousand Elo on the tic-tac-toe ladder.', requirement: { kind: 'elo', min: 2000 } },
     { id: 'bounty_hunter_title', name: 'Bounty Hunter', price: 0, color: 0xc0392b, description: 'You collect what others put up.', requirement: { kind: 'badge', badgeId: 'bounty_hunter' } }

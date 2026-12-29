@@ -2,7 +2,7 @@ const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, Butt
 const db = require('../database');
 const { getUser } = require('../systems/economy/userManager');
 const { getTotalSpent } = require('../systems/economy/transactionLogger');
-const { getColor, formatTitle, formatFieldName, formatButtonLabel, isHighTech } = require('../systems/economy/uiStyleHelper');
+const { getColor, formatTitle, formatFieldName, formatButtonLabel, isHighTech } = require('../systems/ui/style.js');
 const ALLOWED_CHANNEL = '1504562791967756448';
 const COLLECTIBLES = { moneybag: '💰 Moneybag', tropical_fish: '🐠 Tropical Fish', old_shoe: '👞 An Old Shoe', ninja: '🥷 Ninja', diamond: '💎 Diamond' };
 

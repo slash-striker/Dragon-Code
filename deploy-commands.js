@@ -1,94 +1,53 @@
 require('dotenv').config();
-const fs = require('fs');
-const path = require('path');
 const { REST, Routes } = require('discord.js');
-
-const commands = [];
-const commandSources = new Map();
-const commandsPath = path.join(__dirname, 'commands');
+const commandRegistry = require('./systems/discord/commandRegistry');
 
 /*
- * Discord caps applications at 100 slash commands (code 30032). These files
- * still load (their engines/flows are reachable through other commands) but
- * no longer get their own slash slot:
- *  - set-birthday/reset-inv/ec-reset/miningguide merged into
- *    /birthday, /reset, and /mining action:help
- *  - bomb/math/mafia/spy merged into /activities (party-game hub;
- *    /qotd was renamed to /activities)
- *  - 5dice/hangman/highlow/lightsout/mastermind/matchpairs/rps/tictactoe
- *    merged into /games (minigame hub) — the files stay as engines and are
- *    invoked through commands/games.js
- * This set MUST match HIDDEN_COMMAND_FILES in index.js.
- * Remove a name from this list to give it its own command again.
+ * Registers every slash command with Discord and refreshes the cached manifest
+ * used by the bot at boot.
+ *
+ *   /daily /work /fish /help /commands-list → GLOBAL commands (every server)
+ *   everything else                        → guild-only in GUILD_ID
+ *
+ * DISCORD_MAX_COMMANDS caps applications at 100 slash commands.
  */
-const HIDDEN_COMMAND_FILES = new Set([
-    'set-birthday.js', 'reset-inv.js', 'ec-reset.js', 'miningguide.js',
-    'bomb.js', 'math.js', 'mafia.js', 'spy.js',
-    '5dice.js', 'hangman.js', 'highlow.js', 'lightsout.js',
-    'mastermind.js', 'matchpairs.js', 'rps.js', 'tictactoe.js',
-    'casino-admin.js'
-]);
-
-for (const file of fs.readdirSync(commandsPath)) {
-    if (!file.endsWith('.js') || HIDDEN_COMMAND_FILES.has(file)) continue;
-
-    const command = require(`./commands/${file}`);
-
-    // ONLY include slash commands that actually have "data"
-    if (!command?.data) continue;
-
-    const commandName = String(command.data.name || '').trim().toLowerCase();
-    if (!commandName) {
-        console.warn(`Skipping ${file}: command has no name.`);
-        continue;
-    }
-    if (commandSources.has(commandName)) {
-        console.warn(
-            `Skipping duplicate slash command "${commandName}" from ${file}; ` +
-            `already provided by ${commandSources.get(commandName)}.`
-        );
-        continue;
-    }
-
-    // handle both possible formats safely
-    if (typeof command.data.toJSON === 'function') {
-        commands.push(command.data.toJSON());
-    } else {
-        commands.push(command.data);
-    }
-    commandSources.set(commandName, file);
-}
+const DISCORD_MAX_COMMANDS = 100;
 
 const rest = new REST({ version: '10' }).setToken(process.env.BOT_TOKEN);
-const deploymentRoute = process.env.GUILD_ID
-    ? Routes.applicationGuildCommands(process.env.CLIENT_ID, process.env.GUILD_ID)
-    : Routes.applicationCommands(process.env.CLIENT_ID);
+const clientId = process.env.CLIENT_ID;
+const guildId = process.env.GUILD_ID || null;
 
 (async () => {
     try {
         console.log('🚀 Deploying slash commands...');
 
-        if (process.env.GUILD_ID) {
-            const globalCommands = await rest.get(
-                Routes.applicationCommands(process.env.CLIENT_ID)
+        const entries = commandRegistry.writeManifest();
+        const { global, guild } = commandRegistry.splitByScope(entries);
+        const total = global.length + guild.length;
+        if (total > DISCORD_MAX_COMMANDS) {
+            console.warn(`⚠️ ${total} commands exceed Discord's ${DISCORD_MAX_COMMANDS} limit — deployment will fail.`);
+        }
+
+        if (!guildId) {
+            await rest.put(
+                Routes.applicationCommands(clientId),
+                { body: entries.map(entry => entry.data) }
             );
-            await Promise.all(
-                globalCommands.map(command =>
-                    rest.delete(Routes.applicationCommand(
-                        process.env.CLIENT_ID,
-                        command.id
-                    ))
-                )
-            );
-            console.log(`🧹 Removed ${globalCommands.length} global commands.`);
+            console.log(`✅ Deployed ${entries.length} commands globally`);
+            return;
         }
 
         await rest.put(
-            deploymentRoute,
-            { body: commands }
+            Routes.applicationCommands(clientId),
+            { body: global.map(entry => entry.data) }
         );
+        console.log(`✅ Deployed ${global.length} global commands: ${global.map(entry => `/${entry.name}`).join(', ')}`);
 
-        console.log(`✅ Deployed ${commands.length} commands${process.env.GUILD_ID ? ` to guild ${process.env.GUILD_ID}` : ' globally'}`);
+        await rest.put(
+            Routes.applicationGuildCommands(clientId, guildId),
+            { body: guild.map(entry => entry.data) }
+        );
+        console.log(`✅ Deployed ${guild.length} guild commands to ${guildId}`);
     } catch (err) {
         console.error(err);
     }

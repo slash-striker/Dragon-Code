@@ -180,7 +180,7 @@ module.exports = {
             embed.addFields({
                 name: '🥚 DRAGON EGG FOUND',
                 value: `${eggType?.emoji || '🥚'} **${eggType?.name || 'Mystery Egg'}** — ${eggStyle.emoji} ${eggStyle.label}\n` +
-                    (eggDrop.side === 'evil' ? '🩸 Onslaught bloodline' : '🌌 Dragonflight bloodline') +
+                    (eggDrop.side === 'evil' ? '🩸 Dark side bloodline' : '🌌 Light side bloodline') +
                     `\nIncubate it from \`/profile\` → **Eggs** (${Math.round((eggType?.incubateMs || 0) / 3_600_000)}h).`,
                 inline: false
             });

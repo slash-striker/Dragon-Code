@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateScore, streakMultiplier, calculateReward } = require('../commands/5dice');
+const games = require('../commands/games');
+const { calculateScore, streakMultiplier, calculateReward } = games.engines['5dice'];
 
 test('calculates every Five Dice combination', () => {
     const cases = [

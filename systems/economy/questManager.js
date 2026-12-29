@@ -87,10 +87,10 @@ const WEEKLY_QUESTS = [
  */
 const BADGES = [
     { id: 'first_egg', name: 'First Light', emoji: '🥚', type: 'dragon_hatch', target: 1, description: 'Hatch your very first egg.' },
-    { id: 'hatchery_10', name: 'Hatchery Keeper', emoji: '🏰', type: 'dragon_hatch', target: 10, description: 'Hatch 10 dragons or beasts.' },
-    { id: 'ember_hoarder', name: 'Ember Hoarder', emoji: '💎', type: 'dragon_hatch', target: 25, description: 'Own 25 dragons and beasts.' },
-    { id: 'knightfury_keeper', name: 'KnightFury Keeper', emoji: '🐉', type: 'dragon_hatch', target: 1, description: 'Raise the legendary KnightFury.' },
-    { id: 'alpha_beast', name: 'Alpha Beast', emoji: '🐺', type: 'dragon_hatch', target: 5, description: 'Command 5 bad-side beasts.' },
+    { id: 'hatchery_10', name: 'Hatchery Keeper', emoji: '🏰', type: 'dragon_hatch', target: 10, description: 'Hatch 10 dragons.' },
+    { id: 'ember_hoarder', name: 'Ember Hoarder', emoji: '💎', type: 'dragon_hatch', target: 25, description: 'Own 25 dragons.' },
+    { id: 'knightfury_keeper', name: 'Nightfury Keeper', emoji: '🐉', type: 'dragon_hatch', target: 1, description: 'Hatch Nightfury, apex dragon of the Light side.' },
+    { id: 'alpha_beast', name: 'Alpha Beast', emoji: '🐺', type: 'dragon_hatch', target: 5, description: 'Hatch 5 Dark side dragons.' },
     { id: 'dragon_rider', name: 'Dragon Rider', emoji: '🪽', type: 'dragon_feed', target: 50, description: 'Feed your dragons 50 times.' },
     { id: 'miner_1000', name: 'Deep Core Veteran', emoji: '⛏️', type: 'ore_mined', target: 1000, description: 'Mine 1,000 ore lifetime.' },
     { id: 'angler_500', name: 'Master Angler', emoji: '🎣', type: 'fish_catch', target: 500, description: 'Catch 500 fish lifetime.' },

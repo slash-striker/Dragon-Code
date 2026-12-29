@@ -13,6 +13,7 @@
 const { EmbedBuilder } = require('discord.js');
 const db = require('../../database');
 const { logTransaction } = require('./transactionLogger');
+const dmGuard = require('../discord/dmGuard');
 
 // ---- Config ---------------------------------------------------------------
 const SLASHDRAGON_ID = '1505829367631183963'; // bot bank account, excluded from interest/tax
@@ -139,7 +140,7 @@ function checkCooldownPings(client) {
             if (!readyAt || now - readyAt > 12 * 60 * 60 * 1000) continue;
             if (isCyclePinged(command, userId, readyAt)) continue;
 
-            client.users.fetch(userId).then(user => {
+            if (!dmGuard.isBlocked(userId)) {
                 const embed = new EmbedBuilder()
                     .setColor(0x00e5ff)
                     .setTitle(`${cfg.emoji} ${cfg.label.toUpperCase()} COOLDOWN COMPLETE`)
@@ -153,8 +154,9 @@ function checkCooldownPings(client) {
                     ].join('\n'))
                     .setFooter({ text: 'Notification Grid • toggle with /toggle-ping' })
                     .setTimestamp();
-                return user.send({ embeds: [embed] });
-            }).catch(() => {});
+                // dmGuard refuses to send if the user left the server.
+                dmGuard.send(client, userId, { embeds: [embed] }).catch(() => {});
+            }
 
             metaSet(`ping:done:${command}:${userId}:${readyAt}`, String(now));
         }
@@ -471,23 +473,22 @@ async function runReminderDelivery(client) {
             .setFooter({ text: 'Set with /remind • this message is a one-off' })
             .setTimestamp();
         let sent = false;
-        try {
-            const user = await client.users.fetch(reminder.userId);
-            await user.send({ content: `⏰ <@${reminder.userId}>`, embeds: [embed] });
-            sent = true;
-        } catch (error) {
-            // DMs closed — fall back to the channel the reminder was set in.
-            if (reminder.channelId) {
-                try {
-                    const channel = client.channels.cache.get(reminder.channelId)
-                        || await client.channels.fetch(reminder.channelId).catch(() => null);
-                    if (channel?.isTextBased?.()) {
-                        await channel.send({ content: `⏰ <@${reminder.userId}>`, embeds: [embed] });
-                        sent = true;
-                    }
-                } catch (inner) {
-                    sent = false;
+        const dm = await dmGuard.send(client, reminder.userId, {
+            content: `⏰ <@${reminder.userId}>`, embeds: [embed]
+        });
+        sent = dm.sent;
+        // DMs closed — fall back to the channel the reminder was set in.
+        // A blocked user (left the server) is not contacted at all.
+        if (!sent && !dm.blocked && reminder.channelId) {
+            try {
+                const channel = client.channels.cache.get(reminder.channelId)
+                    || await client.channels.fetch(reminder.channelId).catch(() => null);
+                if (channel?.isTextBased?.()) {
+                    await channel.send({ content: `⏰ <@${reminder.userId}>`, embeds: [embed] });
+                    sent = true;
                 }
+            } catch (inner) {
+                sent = false;
             }
         }
         reminders.markDelivered(reminder.reminderId);
@@ -739,6 +740,100 @@ function purgeLegacyRoleAccounts() {
     return info;
 }
 
+/*
+ * Job cadences for the 60-second ticker. Cheap due-checks run every tick;
+ * heavier jobs run only when their window opens:
+ *   • interest + auto-deposit → 00:00–00:05 UTC only
+ *   • monthly taxes           → last day of the month only
+ *   • birthdays               → once per UTC day
+ *   • cooldown pings          → every tick (indexed lookup per command)
+ *   • reminders + capsules    → every tick (cheap due checks)
+ *   • tournaments/market      → every 5 minutes
+ *   • weekly jobs + snapshot  → every 10 minutes (all idempotent per week)
+ *   • flash deals             → once per UTC day
+ */
+const EXPANSION_INTERVALS = {
+    tournament: 5 * 60 * 1000,
+    market: 5 * 60 * 1000,
+    weekly: 10 * 60 * 1000
+};
+const jobLastRun = new Map();
+let lastBirthdayKey = null;
+let lastFlashKey = null;
+
+function jobDue(key, intervalMs, nowMs = Date.now()) {
+    const last = jobLastRun.get(key) || 0;
+    if (nowMs - last < intervalMs) return false;
+    jobLastRun.set(key, nowMs);
+    return true;
+}
+
+// Jobs that must run in a fixed order and each one guarded on its own.
+async function runWeeklyExpansionJobs(client) {
+    await runWeeklyJob(client);
+    try {
+        // 📊 Weekly economy snapshot — the only place that posts it.
+        const snapshot = require('./weeklySnapshot');
+        if (snapshot.isSnapshotDue()) await snapshot.postWeeklySnapshot(client);
+    } catch (error) {
+        console.error('Weekly snapshot job failed:', error.message);
+    }
+    try {
+        // 🏆 Weekly XP podium — Sunday recap, idempotent per week.
+        const weeklyXp = require('../leveling/weeklyXp');
+        await weeklyXp.maybePostWeeklyRecap(client);
+    } catch (error) {
+        console.error('Weekly XP recap job failed:', error.message);
+    }
+    try {
+        // 🎊 Yearly recap DMs — first week of January, idempotent per year.
+        const yearlyRecap = require('../leveling/yearlyRecap');
+        await yearlyRecap.maybeRunScheduledRecap(client);
+    } catch (error) {
+        console.error('Yearly recap job failed:', error.message);
+    }
+    try {
+        require('./tradeManager').expireStale();
+    } catch (error) {
+        /* trade expiry is best effort */
+    }
+}
+
+/*
+ * One expansion tick: only the jobs whose cadence is due are touched.
+ */
+async function runExpansionTick(client) {
+    // Due reminders and capsule timing are time-sensitive → every tick.
+    await runReminderDelivery(client);
+    await runCapsuleJob(client);
+
+    if (jobDue('tournament', EXPANSION_INTERVALS.tournament)) {
+        await runFishingTournamentJob(client);
+    }
+    if (jobDue('market', EXPANSION_INTERVALS.market)) {
+        await runMarketRoundJob(client);
+    }
+    if (jobDue('weekly', EXPANSION_INTERVALS.weekly)) {
+        await runWeeklyExpansionJobs(client);
+    }
+
+    const dayKey = new Date().toISOString().slice(0, 10);
+    if (lastFlashKey !== dayKey) {
+        lastFlashKey = dayKey;
+        await runFlashDealJob();
+    }
+}
+
+// Manual / startup "run everything now" entry point (kept for admin tools).
+async function runDragonExpansionJobs(client) {
+    await runReminderDelivery(client);
+    await runFishingTournamentJob(client);
+    await runMarketRoundJob(client);
+    await runCapsuleJob(client);
+    await runFlashDealJob();
+    await runWeeklyExpansionJobs(client);
+}
+
 function startEconomyScheduler(client) {
     if (tickerStarted) return;
     tickerStarted = true;
@@ -746,16 +841,48 @@ function startEconomyScheduler(client) {
     purgeLegacyRoleAccounts();
 
     const tick = async () => {
-        try {
-            await runDailyEconomy(client);
-            await runMonthlyTaxes(client);
-            await runBirthdayJob(client);
-            await checkCooldownPings(client);
-        } catch (error) {
-            console.error('Economy scheduler tick failed:', error);
+        const now = new Date();
+
+        // 1) Nightly interest + auto-deposit (their own 00:00–00:05 window).
+        if (now.getUTCHours() === 0 && now.getUTCMinutes() <= 5) {
+            try {
+                await runDailyEconomy(client, now);
+            } catch (error) {
+                console.error('Economy daily job failed:', error);
+            }
         }
+
+        // Month-end taxes: any time on the last UTC day, retried every 5 minutes
+        // until the month stamp succeeds (the job self-gates + self-stamps).
+        if (isEndOfMonthWindow() && jobDue('taxes', 5 * 60 * 1000)) {
+            try {
+                await runMonthlyTaxes(client);
+            } catch (error) {
+                console.error('Monthly tax job failed:', error);
+            }
+        }
+
+        // 2) Birthdays: once per UTC day (the job is also stamped per day).
+        const dayKey = now.toISOString().slice(0, 10);
+        if (lastBirthdayKey !== dayKey) {
+            lastBirthdayKey = dayKey;
+            try {
+                await runBirthdayJob(client);
+            } catch (error) {
+                console.error('Birthday job failed:', error);
+            }
+        }
+
+        // 3) Cooldown pings: every tick, two indexed lookups.
         try {
-            await runDragonExpansionJobs(client);
+            checkCooldownPings(client);
+        } catch (error) {
+            console.error('Cooldown ping job failed:', error);
+        }
+
+        // 4) Expansion jobs on their own cadences.
+        try {
+            await runExpansionTick(client);
         } catch (error) {
             console.error('Dragon expansion scheduler tick failed:', error);
         }
@@ -768,6 +895,8 @@ function startEconomyScheduler(client) {
 module.exports = {
     startEconomyScheduler,
     runDragonExpansionJobs,
+    runExpansionTick,
+    runWeeklyExpansionJobs,
     runReminderDelivery,
     runDailyEconomy,
     runMonthlyTaxes,

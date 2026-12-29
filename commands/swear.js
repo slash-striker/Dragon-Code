@@ -11,7 +11,7 @@
  * totals never go below zero.
  */
 const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
-const { isAdminUser } = require('../systems/admin/adminVisibility');
+const { isAdminUser, hideFromMembers } = require('../systems/admin/adminVisibility');
 const {
     SWEAR_JAR_CHANNEL_ID,
     getSwearCount,
@@ -69,7 +69,9 @@ module.exports = {
     canManageSwears,
     validateAdjustment,
     buildAdjustEmbed,
-    data: new SlashCommandBuilder()
+    // Staff-only visibility: Discord hides it from members without
+    // Administrator (server admins can still re-share it with role overrides).
+    data: hideFromMembers(new SlashCommandBuilder())
         .setName('swear')
         .setDescription('[STAFF ONLY] Swear jar: view the leaderboard or add/remove swear counts')
         .addStringOption(option => option

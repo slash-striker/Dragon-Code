@@ -15,6 +15,7 @@
  * mid-year. Later years start from zero and count exactly.
  */
 const { EmbedBuilder } = require('discord.js');
+const dmGuard = require('../discord/dmGuard');
 const db = require('../../database');
 
 const META_TRACKING_START = 'recap:trackingStartYear';
@@ -180,10 +181,11 @@ function hasStatsRow(userId, year) {
 }
 
 /* Called from handleXP after the user's xp / totalMessageCount were updated. */
-function recordMessageActivity(userId, xpGained = 0, now = Date.now()) {
+function recordMessageActivity(userId, xpGained = 0, now = Date.now(), messageCount = 1) {
     if (!userId) return;
     const year = utcYear(now);
     const xp = Math.max(0, Math.floor(Number(xpGained) || 0));
+    const count = Math.max(1, Math.floor(Number(messageCount) || 1));
     try {
         if (!hasStatsRow(userId, year)) {
             if (insertBaselineRow(userId, year, now)) return;
@@ -191,16 +193,16 @@ function recordMessageActivity(userId, xpGained = 0, now = Date.now()) {
             db.prepare(`
                 INSERT INTO yearly_stats
                     (year, userId, xpEarned, messagesSent, workCompleted, creditsEarned, highestLevel, updatedAt)
-                VALUES (?, ?, ?, 1, 0, 0, ?, ?)
-            `).run(year, userId, xp, level, now);
+                VALUES (?, ?, ?, ?, 0, 0, ?, ?)
+            `).run(year, userId, xp, count, level, now);
             return;
         }
         db.prepare(`
             UPDATE yearly_stats
-            SET xpEarned = xpEarned + ?, messagesSent = messagesSent + 1,
+            SET xpEarned = xpEarned + ?, messagesSent = messagesSent + ?,
                 highestLevel = MAX(highestLevel, ?), updatedAt = ?
             WHERE year = ? AND userId = ?
-        `).run(xp, currentUserLevel(userId), now, year, userId);
+        `).run(xp, count, currentUserLevel(userId), now, year, userId);
     } catch (error) {
         console.error('Yearly stats update failed:', error.message);
     }
@@ -716,18 +718,21 @@ async function sendRecapDM(client, user, recap, { username = null } = {}) {
         console.error('Yearly recap card render failed:', error.message);
     }
     const embed = buildRecapEmbed(recap, { username: displayName, withImage: Boolean(png) });
-    try {
-        if (typeof user?.send !== 'function') throw new Error('User cannot receive DMs.');
-        await user.send({
-            embeds: [embed],
-            files: png ? [{ attachment: png, name: 'yearly-recap.png' }] : []
-        });
-        logRecap(recap.userId, recap.year, 'sent');
-        return { ok: true };
-    } catch (error) {
-        logRecap(recap.userId, recap.year, 'failed', String(error?.message || error).slice(0, 200));
-        return { ok: false, error: String(error?.message || error) };
+    const dm = await dmGuard.sendUser(user, {
+        embeds: [embed],
+        files: png ? [{ attachment: png, name: 'yearly-recap.png' }] : []
+    });
+    if (!dm.sent) {
+        const reason = dm.blocked ? 'User left the server' : String(dm.error?.message || dm.error || 'User cannot receive DMs.');
+        if (dm.blocked) {
+            logRecap(recap.userId, recap.year, 'skipped', reason.slice(0, 200));
+            return { ok: false, blocked: true, error: reason };
+        }
+        logRecap(recap.userId, recap.year, 'failed', reason.slice(0, 200));
+        return { ok: false, error: reason };
     }
+    logRecap(recap.userId, recap.year, 'sent');
+    return { ok: true };
 }
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -737,12 +742,20 @@ async function sendYearlyRecaps(client, { year = resolveRecapYear(), onlyUserId 
     const delay = delayMs ?? (onlyUserId ? 0 : 250);
     const seen = new Set();
 
+    // Only members who are still in a server the bot can see are contacted.
     const handleMember = async (member) => {
         const userId = member?.id || member?.user?.id;
-        if (!userId || seen.has(userId)) return;
-        seen.add(userId);
+        if (!userId) return;
+        const userKey = String(userId);
+        if (seen.has(userKey)) return;
+        seen.add(userKey);
         if (member.user?.bot) return;
-        if (onlyUserId && String(userId) !== String(onlyUserId)) return;
+        if (onlyUserId && userKey !== String(onlyUserId)) return;
+        // Left the server (dmGuard block) → no DM.
+        if (dmGuard.isBlocked(userId)) {
+            summary.skipped += 1;
+            return;
+        }
         summary.total += 1;
 
         const existing = getRecapLog(userId, summary.year);
@@ -767,34 +780,40 @@ async function sendYearlyRecaps(client, { year = resolveRecapYear(), onlyUserId 
         const username = member.displayName || user.globalName || user.username || userId;
         const result = await sendRecapDM(client, user, recap, { username });
         if (result.ok) summary.sent += 1;
+        else if (result.blocked) summary.skipped += 1;
         else summary.failed += 1;
         if (delay > 0) await sleep(delay);
     };
 
-    if (client?.guilds?.cache?.size) {
-        for (const guild of client.guilds.cache.values()) {
-            let members = null;
-            try {
-                members = await guild.members.fetch();
-            } catch {
-                members = guild.members.cache;
-            }
-            if (!members?.values) continue;
-            for (const member of members.values()) {
-                await handleMember(member);
-            }
+    /*
+     * Only members of the home server (GUILD_ID when set) receive recaps.
+     * Without a configured GUILD_ID every cached guild is checked (tests).
+     * Members who left the home server are caught by dmGuard below.
+     */
+    const homeGuildId = process.env.GUILD_ID || null;
+    let targetGuilds = [];
+    if (homeGuildId) {
+        const guild = client?.guilds?.cache?.get?.(homeGuildId)
+            || await client?.guilds?.fetch?.(homeGuildId).catch(() => null);
+        if (guild) targetGuilds = [guild];
+    } else if (client?.guilds?.cache?.size) {
+        targetGuilds = [...client.guilds.cache.values()];
+    }
+
+    for (const guild of targetGuilds) {
+        let members = null;
+        try {
+            members = await guild.members.fetch();
+        } catch {
+            members = guild.members.cache;
+        }
+        if (!members?.values) continue;
+        for (const member of members.values()) {
+            await handleMember(member);
         }
     }
 
-    if (onlyUserId && !seen.has(String(onlyUserId))) {
-        let user = null;
-        try {
-            user = await client?.users?.fetch?.(onlyUserId);
-        } catch {
-            user = null;
-        }
-        if (user) await handleMember(user);
-    }
+    // No raw user fetch fallback: a user who is not in any server is never DM'd.
 
     return summary;
 }

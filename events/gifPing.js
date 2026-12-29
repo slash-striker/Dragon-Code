@@ -8,6 +8,7 @@
  * repeated handler call for the same message cannot double-ping.
  */
 const { Events } = require('discord.js');
+const { logEvent } = require('../systems/discord/eventLog');
 
 const OWNER_USER_ID = '1466461677783351447';
 const FALL_GUYS_DANCE_RE = /(?:https?:\/\/)?(?:[\w-]+\.)*klipy\.com\/[^\s<>"']*fall-guys-dance(?![\w])/i;
@@ -87,7 +88,7 @@ module.exports = {
                 await message.channel.send(payload).catch(() => {});
             }
         } catch (error) {
-            console.error('GIF ping error:', error.message);
+            await logEvent(message, `GIF ping error: ${error.message}`, { level: 'error', title: '🕺 GIF PING' });
         }
     }
 };

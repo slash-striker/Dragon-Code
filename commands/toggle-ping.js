@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const db = require('../database');
-const { getColor, formatTitle, isHighTech } = require('../systems/economy/uiStyleHelper');
+const { getColor, formatTitle, isHighTech } = require('../systems/ui/style.js');
 
 /*
  * /toggle-ping ping:<work|fish|mine|slash|light>

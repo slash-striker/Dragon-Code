@@ -81,20 +81,21 @@ function getWeekKey(date = Date.now()) {
     return `${target.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
-function recordWeeklyXP(userId, amount, now = Date.now()) {
+function recordWeeklyXP(userId, amount, now = Date.now(), messageCount = 1) {
     if (!userId) return;
     const xp = Math.floor(Number(amount) || 0);
     if (xp <= 0) return;
+    const count = Math.max(1, Math.floor(Number(messageCount) || 1));
     const weekKey = getWeekKey(now);
     try {
         db.prepare(`
             INSERT INTO weekly_xp (weekKey, userId, xpEarned, messages, updatedAt)
-            VALUES (?, ?, ?, 1, ?)
+            VALUES (?, ?, ?, ?, ?)
             ON CONFLICT(weekKey, userId) DO UPDATE SET
                 xpEarned = xpEarned + excluded.xpEarned,
-                messages = messages + 1,
+                messages = messages + excluded.messages,
                 updatedAt = excluded.updatedAt
-        `).run(weekKey, userId, xp, now);
+        `).run(weekKey, userId, xp, count, now);
     } catch (error) {
         console.error('Weekly XP update failed:', error.message);
     }

@@ -9,7 +9,7 @@ const {
 const { getAllCooldowns, formatCooldownExpiry } = require('../systems/economy/cooldownManager');
 const { getUser } = require('../systems/economy/userManager');
 const { getMiningProfile } = require('../systems/mining/miningManager');
-const { getColor, formatTitle, formatButtonLabel, isHighTech } = require('../systems/economy/uiStyleHelper');
+const { getColor, formatTitle, formatButtonLabel, isHighTech } = require('../systems/ui/style.js');
 
 const ALLOWED_CHANNEL = '1504562791967756448';
 

@@ -252,7 +252,7 @@ test('/swear command: mods can add/remove, non-mods are refused, inputs validate
     const denied = makeInteraction({ userId: T2, options: { action: 'add', user: { id: T1, username: 'tester' }, amount: 5 }, client });
     await swearCommand.execute(denied.payload);
     const deniedReply = denied.calls.find(c => c.via === 'reply');
-    assert.match(deniedReply.body.content, /Only administrators and moderators/i);
+    assert.match(deniedReply.body.content, /Only administrators can add or remove swear counts/i);
     assert.equal(swearJar.getSwearCount(T1), 0);
 
     const added = makeInteraction({ userId: T2, member: modMember(), options: { action: 'add', user: { id: T1, username: 'tester' }, amount: 5 }, client });

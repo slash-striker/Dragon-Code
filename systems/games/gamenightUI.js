@@ -1,5 +1,5 @@
 const { EmbedBuilder } = require('discord.js');
-const { isHighTech } = require('../economy/uiStyleHelper');
+const { isHighTech } = require('../ui/style.js');
 
 // Shared visual language for the Game Night suite — a terminal/dossier
 // aesthetic built on the bot's existing neon title style.

@@ -1,8 +1,9 @@
 const { EmbedBuilder, SlashCommandBuilder } = require('discord.js');
+const { isHomeGuildInteraction } = require('../systems/discord/commandChannel');
 const { getUser, updateUser } = require('../systems/economy/userManager');
 const { setCooldown, getRemainingTime, formatRemainingTime } = require('../systems/economy/cooldownManager');
 const { logTransaction } = require('../systems/economy/transactionLogger');
-const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/economy/uiStyleHelper');
+const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/ui/style.js');
 
 const ALLOWED_CHANNEL = '1504562791967756448';
 const EASTERN_TIME_ZONE = 'America/New_York';
@@ -83,7 +84,7 @@ module.exports = {
     data: new SlashCommandBuilder().setName('daily').setDescription('Claim your cosmic daily reward'),
 
     async execute(interaction) {
-        if (interaction.channelId !== ALLOWED_CHANNEL) {
+        if (isHomeGuildInteraction(interaction) && interaction.channelId !== ALLOWED_CHANNEL) {
             return interaction.reply({
                 content: `❌ You can only use this command in <#${ALLOWED_CHANNEL}>.` });
         }

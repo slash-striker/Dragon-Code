@@ -1,4 +1,6 @@
 const { Events, AuditLogEvent, EmbedBuilder } = require('discord.js');
+const dmGuard = require('../systems/discord/dmGuard');
+const { logEvent } = require('../systems/discord/eventLog');
 
 // Departure telemetry is mirrored to both channels — the mod log and the
 // public departure feed. Each send is independent so one dead channel
@@ -103,6 +105,9 @@ module.exports = {
         try {
             if (!member?.guild) return;
 
+            // Leaving the server silences all proactive DMs (dmGuard).
+            dmGuard.handleMemberRemove(member);
+
             // Live counter VCs recompute after the departure lands.
             try { require('../systems/discord/liveCounters').scheduleRefresh(member.client); } catch {}
 
@@ -153,20 +158,20 @@ module.exports = {
             for (const channelId of DEPARTURE_CHANNEL_IDS) {
                 const channel = await getChannel(member.guild, channelId);
                 if (!channel) {
-                    console.warn(`Departure log skipped for ${channelId}: channel not found.`);
+                    await logEvent(member, `Departure log skipped for ${channelId}: channel not found.`, { level: 'warn', title: '📡 DEPARTURE LOG' });
                     continue;
                 }
                 const isFeed = channelId === '1504365034216624192';
                 const payload = { embeds: [isFeed ? feedEmbed : embed] };
                 await channel.send(payload)
                     .then(() => { delivered++; })
-                    .catch(error => console.error(`Departure log failed for ${channelId}:`, error));
+                    .catch(error => logEvent(member, `Departure log failed for ${channelId}: ${error?.message || error}`, { level: 'error', title: '📡 DEPARTURE LOG' }));
             }
             if (delivered === 0) {
-                console.warn('Departure log: no channel accepted the message.');
+                await logEvent(member, 'Departure log: no channel accepted the message.', { level: 'warn', title: '📡 DEPARTURE LOG' });
             }
         } catch (error) {
-            console.error('Leave message error:', error);
+            await logEvent(member, `Leave message error: ${error?.message || error}`, { level: 'error', title: '📡 DEPARTURE LOG' });
         }
     }
 };

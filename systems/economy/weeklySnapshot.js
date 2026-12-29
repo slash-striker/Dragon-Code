@@ -272,8 +272,8 @@ function buildSnapshotEmbed(snapshot) {
     const fields = [];
 
     fields.push({
-        name: '⚔️ Good vs Evil',
-        value: `🐉 Dragonflight **${snapshot.sideStandings.good}** · 👹 Onslaught **${snapshot.sideStandings.evil}**`,
+        name: '⚔️ Light side vs Dark side',
+        value: `🌌 Light side **${snapshot.sideStandings.good}** · 🩸 Dark side **${snapshot.sideStandings.evil}**`,
         inline: false
     });
 

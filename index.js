@@ -3,6 +3,7 @@ require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
 const db = require('./database');
+const commandRegistry = require('./systems/discord/commandRegistry');
 
 const cron = require("node-cron");
 
@@ -43,88 +44,37 @@ const deployCommands = async () => {
             return;
         }
 
-        const commands = [];
-        const commandSources = new Map();
-
-        /*
-         * Discord caps applications at 100 slash commands (code 30032).
-         * These files still load (their engines/flows are reachable through
-         * other commands) but no longer get their own slash slot:
-         *  - set-birthday/reset-inv/ec-reset/miningguide merged into
-         *    /birthday, /reset, and /mining help
-         *  - bomb/math/mafia/spy merged into /activities (party-game hub)
-         *  - 5dice/hangman/highlow/lightsout/mastermind/matchpairs/rps/
-         *    tictactoe merged into /games (minigame hub; files stay as engines)
-         * Remove a name from this list to give it its own command again.
-         */
-        const HIDDEN_COMMAND_FILES = new Set([
-            'set-birthday.js', 'reset-inv.js', 'ec-reset.js', 'miningguide.js',
-            'bomb.js', 'math.js', 'mafia.js', 'spy.js',
-            '5dice.js', 'hangman.js', 'highlow.js', 'lightsout.js',
-            'mastermind.js', 'matchpairs.js', 'rps.js', 'tictactoe.js',
-            'casino-admin.js'
-        ]);
-
-        const commandFiles = fs
-            .readdirSync(path.join(__dirname, 'commands'))
-            .filter(file => file.endsWith('.js') && !HIDDEN_COMMAND_FILES.has(file));
-
-        for (const file of commandFiles) {
-            const command = require(`./commands/${file}`);
-
-            if (!command?.data) continue;
-
-            const commandName = String(command.data.name || '').trim().toLowerCase();
-            if (!commandName) {
-                console.warn(`Skipping ${file}: command has no name.`);
-                continue;
-            }
-            if (commandSources.has(commandName)) {
-                console.warn(
-                    `Skipping duplicate slash command "${commandName}" from ${file}; ` +
-                    `already provided by ${commandSources.get(commandName)}.`
-                );
-                continue;
-            }
-
-            if (typeof command.data.toJSON === 'function') {
-                commands.push(command.data.toJSON());
-            } else {
-                commands.push(command.data);
-            }
-            commandSources.set(commandName, file);
-        }
-
+        // The manifest is refreshed by deploy-commands.js. If it is missing or
+        // stale, rebuild it once here (this is the only path that loads every
+        // command file at boot; the normal path never does).
+        const entries = commandRegistry.readManifest() || commandRegistry.writeManifest();
+        const { global: globalCommands, guild: guildCommands } = commandRegistry.splitByScope(entries);
 
         const rest = new REST().setToken(process.env.BOT_TOKEN);
-        const deploymentRoute = process.env.GUILD_ID
-            ? Routes.applicationGuildCommands(process.env.CLIENT_ID, process.env.GUILD_ID)
-            : Routes.applicationCommands(process.env.CLIENT_ID);
-
+        const clientId = process.env.CLIENT_ID;
+        const guildId = process.env.GUILD_ID || null;
         console.log('Refreshing slash commands...');
 
-        if (process.env.GUILD_ID) {
-            const globalCommands = await rest.get(
-                Routes.applicationCommands(process.env.CLIENT_ID)
-            );
-            await Promise.all(
-                globalCommands.map(command =>
-                    rest.delete(Routes.applicationCommand(
-                        process.env.CLIENT_ID,
-                        command.id
-                    ))
-                )
-            );
-            console.log(`Removed ${globalCommands.length} global commands.`);
+        if (!guildId) {
+            await rest.put(Routes.applicationCommands(clientId), {
+                body: entries.map(entry => entry.data)
+            });
+            console.log(`Slash commands loaded globally (${entries.length}).`);
+            return;
         }
 
-        await rest.put(
-            deploymentRoute,
-            { body: commands }
-        );
+        // Global commands: /daily /work /fish /help /commands-list work in
+        // every server. PUT replaces the whole global set, so removed
+        // commands disappear automatically.
+        await rest.put(Routes.applicationCommands(clientId), {
+            body: globalCommands.map(entry => entry.data)
+        });
+        console.log(`Global slash commands: ${globalCommands.map(entry => '/' + entry.name).join(', ')}`);
 
-        console.log(`Slash commands loaded${process.env.GUILD_ID ? ` for guild ${process.env.GUILD_ID}` : ' globally'}.`);
-
+        await rest.put(Routes.applicationGuildCommands(clientId, guildId), {
+            body: guildCommands.map(entry => entry.data)
+        });
+        console.log(`Slash commands loaded for guild ${guildId} (${guildCommands.length}).`);
     } catch (err) {
         console.error(err);
     }
@@ -193,32 +143,38 @@ console.log(`Loaded ${eventFiles.length} event listeners.`);
 
 
 /* =========================
-   LOAD COMMANDS
+   LOAD COMMANDS (lazy)
 ========================= */
 
 const commandsPath = path.join(__dirname, 'commands');
 
-for (const file of fs.readdirSync(commandsPath)) {
-    if (!file.endsWith('.js')) continue;
-
-    try {
-        const command = require(`./commands/${file}`);
-
-        if (command.data && command.execute) {
-            const commandName = String(command.data.name || '').trim().toLowerCase();
-            if (client.commands.has(commandName)) {
-                console.warn(`Skipping duplicate runtime command "${commandName}" from ${file}.`);
-                continue;
-            }
-            client.commands.set(commandName, command);
+/*
+ * Commands are required the FIRST TIME they are used. Boot only reads the
+ * small manifest (command name -> file), so big files like fish.js,
+ * mining.js and profile.js never slow down startup.
+ */
+function lazyCommand(file) {
+    let loaded = null;
+    const load = () => {
+        if (!loaded) loaded = require(path.join(commandsPath, file));
+        return loaded;
+    };
+    return new Proxy({}, {
+        get(_target, prop) {
+            if (prop === 'file') return file;
+            return load()[prop];
+        },
+        has(_target, prop) {
+            return prop in load();
         }
-    } catch (err) {
-        // A single broken command file must not abort the whole boot loop —
-        // previously that left the process alive without ever calling login.
-        console.error(`Failed to load command ${file}:`, err.message);
-    }
+    });
 }
-console.log(`Loaded ${client.commands.size} slash commands.`);
+
+const commandEntries = commandRegistry.readManifest() || commandRegistry.writeManifest();
+for (const entry of commandEntries) {
+    client.commands.set(entry.name, lazyCommand(entry.file));
+}
+console.log(`Registered ${client.commands.size} slash commands (lazy-loaded).`);
 
 
 /* =========================
@@ -432,9 +388,9 @@ client.on(Events.MessageCreate, async message => {
     ========================= */
     try {
         // Mafia / Spy threads: night actions and interrogation commands.
+        // Both engines live inside the /activities hub now.
         if (message.channel?.isThread?.()) {
-            const mafiaHandled = await require('./commands/mafia').handleThreadMessage(message);
-            if (!mafiaHandled) await require('./commands/spy').handleThreadMessage(message);
+            await require('./commands/activities').handleThreadMessage(message);
         }
     } catch (error) {
         console.error('Game night routing error:', error);
@@ -657,8 +613,12 @@ client.on(Events.InteractionCreate, async interaction => {
         await client.commands.get('play-cards')?.handleComponent?.(interaction);
         return;
     } else if ((interaction.isButton() || interaction.isStringSelectMenu()) && interaction.customId.startsWith('mm:')) {
-        // Mastermind — color picks, undo/clear/submit/hint/quit.
-        await client.commands.get('mastermind')?.handleComponent?.(interaction);
+        // Mastermind — color picks, undo/clear/submit/hint/quit (merged into /games).
+        await client.commands.get('games')?.handleComponent?.(interaction);
+        return;
+    } else if ((interaction.isButton() || interaction.isStringSelectMenu()) && interaction.customId.startsWith('help:')) {
+        // /help hub buttons and the short tour.
+        await client.commands.get('help')?.handleComponent?.(interaction);
         return;
     } else if (interaction.isButton() && interaction.customId.startsWith('work:')) {
         // /work interactive shift: the Clock In button resolves one single-use session.
@@ -722,13 +682,14 @@ client.on(Events.InteractionCreate, async interaction => {
         'ec-cooldowns', 'open-box', 'item-give'
         , 'mining'
         , 'nextcount', 'count-leaderboard'
-        , 'roulette', 'bomb', 'math', 'mafia', 'spy', 'activities', 'game-night'
+        , 'roulette', 'activities', 'game-night'
         , 'games'
         ,        'birthday'
         , 'mining-inventory', 'uno-play', 'play-cards'
         // /bounty is a player-facing command — its boards and pools move every
         // day, so it must never fill the admin log channel.
         , 'bounty'
+        , 'help'
     ];
 
     let slowNotice = null;

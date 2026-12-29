@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 test('lightsout solver produces optimal solutions', () => {
-    const { createSolvableGrid, solveLightsOut, getOptimalMoves, toggleLight, isSolved } = require('../commands/lightsout');
+    const { createSolvableGrid, solveLightsOut, getOptimalMoves, toggleLight, isSolved } = require('../commands/games').engines.lightsout;
 
     for (const size of [3, 4, 5]) {
         const grid = createSolvableGrid(size, 12345);
@@ -18,7 +18,7 @@ test('lightsout solver produces optimal solutions', () => {
 });
 
 test('lightsout daily seed is deterministic per day', () => {
-    const { getDailySeed, createSolvableGrid } = require('../commands/lightsout');
+    const { getDailySeed, createSolvableGrid } = require('../commands/games').engines.lightsout;
     const morning = new Date('2026-09-17T08:00:00Z');
     const evening = new Date('2026-09-17T20:00:00Z');
     assert.equal(getDailySeed(morning), getDailySeed(evening));
@@ -29,7 +29,7 @@ test('lightsout daily seed is deterministic per day', () => {
 });
 
 test('lightsout reward respects efficiency and difficulty caps', () => {
-    const { calculateReward, calculateEfficiency } = require('../commands/lightsout');
+    const { calculateReward, calculateEfficiency } = require('../commands/games').engines.lightsout;
     assert.equal(calculateEfficiency(10, 5), 50);
     assert.equal(calculateEfficiency(5, 5), 100);
 
@@ -44,7 +44,7 @@ test('lightsout reward respects efficiency and difficulty caps', () => {
 });
 
 test('mastermind evaluateGuess handles duplicates like the classic rules', () => {
-    const { evaluateGuess, createSecret } = require('../commands/mastermind');
+    const { evaluateGuess, createSecret } = require('../commands/games').engines.mastermind;
     const secret = ['🔴', '🟢', '🟢', '🔵'];
 
     assert.deepEqual(evaluateGuess(secret, ['🔴', '🟢', '🟢', '🔵']), { correctPosition: 4, correctColor: 0 });
@@ -61,7 +61,7 @@ test('mastermind evaluateGuess handles duplicates like the classic rules', () =>
 });
 
 test('highlow multipliers match published probabilities and presets', () => {
-    const { rollMultiplier, rollMysteryMultiplier, getSameMultiplier, determineWin, generateNumber } = require('../commands/highlow');
+    const { rollMultiplier, rollMysteryMultiplier, getSameMultiplier, determineWin, generateNumber } = require('../commands/games').engines.highlow;
 
     assert.equal(getSameMultiplier('safe'), 3);
     assert.equal(getSameMultiplier('classic'), 5);
@@ -138,7 +138,7 @@ test('highscore registry stores, ranks, and syncs leaderboard state', () => {
 });
 
 test('matchpairs builds a 4-row by 5-column board in one message', () => {
-    const matchpairs = require('../commands/matchpairs');
+    const matchpairs = require('../commands/games').engines.matchpairs;
     const state = {
         id: 'test-grid', values: Array.from({ length: 20 }, (_, index) => String(index)),
         found: [], open: [], ended: false
@@ -170,7 +170,7 @@ test('dragon-admin action names make run operations explicit', () => {
 });
 
 test('hangman helpers compute display, rewards, and hints', () => {
-    const { getDisplayWord, isWordGuessed, getRemainingLetters, getFinalReward, getRandomWord } = require('../commands/hangman');
+    const { getDisplayWord, isWordGuessed, getRemainingLetters, getFinalReward, getRandomWord } = require('../commands/games').engines.hangman;
 
     const guessed = new Set(['A', 'P']);
     assert.equal(getDisplayWord('APPLE', guessed), 'A P P ＿ ＿');

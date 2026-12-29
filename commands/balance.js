@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { getUser } = require('../systems/economy/userManager');
-const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/economy/uiStyleHelper');
+const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/ui/style.js');
 
 const MILLIONAIRE_ROLE_ID = '1515807057251668119';
 const MILLIONAIRE_THRESHOLD = 1_000_000;

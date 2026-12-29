@@ -1,4 +1,5 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } = require('discord.js');
+const dmGuard = require('../systems/discord/dmGuard');
 const { getUser, updateUser } = require('../systems/economy/userManager');
 const { getItemQuantity, removeItem } = require('../systems/economy/shopItems');
 const { logTransaction } = require('../systems/economy/transactionLogger');
@@ -6,7 +7,7 @@ const dragonManager = require('../systems/dragons/dragonManager');
 const questManager = require('../systems/economy/questManager');
 const bountyManager = require('../systems/economy/bountyManager');
 const { setCooldown, getRemainingTime, formatRemainingTime } = require('../systems/economy/cooldownManager');
-const { getColor, formatTitle, formatFieldName, formatButtonLabel, isHighTech } = require('../systems/economy/uiStyleHelper');
+const { getColor, formatTitle, formatFieldName, formatButtonLabel, isHighTech } = require('../systems/ui/style.js');
 const db = require('../database');
 
 /*
@@ -136,7 +137,7 @@ async function runRobPlayer(interaction) {
             // SMI did not engage - send private message to target
             try {
                 const targetMember = await interaction.guild.members.fetch(target.id);
-                await targetMember.send({
+                await dmGuard.sendUser(targetMember, {
                     content: `🕵️ **SMI ALERT**: Someone attempted to rob you but your SMI did not engage this time.`
                 });
             } catch (e) {
@@ -350,7 +351,7 @@ async function completeHeist(heist, message, panicPressed) {
             // SMI did not engage - send private message to target
             try {
                 const targetMember = await message.guild.members.fetch(heist.target);
-                await targetMember.send({
+                await dmGuard.sendUser(targetMember, {
                     content: `🕵️ **SMI ALERT**: Someone attempted to rob your bank but your SMI did not engage this time.`
                 });
             } catch (e) {
@@ -669,7 +670,7 @@ async function runRobBank(interaction) {
             if (targetHasMobilePhone) {
                 try {
                     const targetMember = await interaction.guild.members.fetch(target.id);
-                    await targetMember.send({
+                    await dmGuard.sendUser(targetMember, {
                         content: `📱 **BANK HEIST ALERT**: Someone has started a bank heist targeting your bank! Press the panic button if you can!`
                     });
                 } catch (e) {

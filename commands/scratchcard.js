@@ -11,8 +11,8 @@ const { getUser, updateUser } = require('../systems/economy/userManager');
 const { getItemQuantity, removeItem } = require('../systems/economy/shopItems');
 const { logTransaction } = require('../systems/economy/transactionLogger');
 const { setCooldown, getRemainingTime, formatRemainingTime } = require('../systems/economy/cooldownManager');
-const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/economy/uiStyleHelper');
-const { NEON, panel, kv, ANSI } = require('../systems/games/neonUI');
+const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/ui/style.js');
+const { NEON, panel, kv, ANSI } = require('../systems/ui/style.js');
 const db = require('../database');
 
 const ALLOWED_CHANNEL = '1504562791967756448';

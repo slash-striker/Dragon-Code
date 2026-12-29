@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { getUser, updateUser } = require('../systems/economy/userManager');
-const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/economy/uiStyleHelper');
+const { getColor, formatTitle, formatFieldName, isHighTech } = require('../systems/ui/style.js');
 const { runCyberProgress } = require('../systems/economy/cyberProgress');
 const { logTransaction } = require('../systems/economy/transactionLogger');
 

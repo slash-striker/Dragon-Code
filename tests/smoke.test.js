@@ -37,7 +37,7 @@ test('leveling module loads without crashing', async () => {
 });
 
 test('casino table renderer loads and returns an attachment', () => {
-  const { casinoTable } = require('../systems/casino/tableRenderer');
+  const { casinoTable } = require('../systems/ui/style.js');
   const attachment = casinoTable({
     title: 'Smoke Test',
     playerCards: [{ suit: '♥', value: 'A' }],
@@ -85,7 +85,7 @@ test('user manager preserves core stats and defaults', () => {
 test('lottery state recovers from malformed data', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const lotteryPath = path.join(__dirname, '..', 'lottery.json');
+  const lotteryPath = process.env.DRAGON_LOTTERY_PATH || path.join(__dirname, '..', 'lottery.json');
   const original = fs.existsSync(lotteryPath) ? fs.readFileSync(lotteryPath, 'utf8') : null;
 
   fs.writeFileSync(lotteryPath, '{broken json');

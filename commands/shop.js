@@ -3,7 +3,7 @@ const { SHOP_ITEMS, getItemByName, getItemQuantity, purchaseItem } = require('..
 const flashDeals = require('../systems/economy/flashDeals');
 const { getUser } = require('../systems/economy/userManager');
 const db = require('../database');
-const { getColor, formatTitle, formatDescription, formatButtonLabel, formatFieldName, isHighTech } = require('../systems/economy/uiStyleHelper');
+const { getColor, formatTitle, formatDescription, formatButtonLabel, formatFieldName, isHighTech } = require('../systems/ui/style.js');
 const { grantBoostFromPurchase, BOOST_ROLES } = require('../systems/economy/timedRoles');
 const { buildSlashApproval, hasServiceSupport, SLASH_USER_ID } = require('../systems/economy/slashServices');
 
@@ -500,11 +500,11 @@ function appendPurchaseExtras(embed, userId, item, result) {
         const lines = result.eggs.map(egg => {
             const type = EGG_TYPES[egg.eggType] || null;
             const side = type?.side || egg.side;
-            return `${type?.emoji || '🥚'} **${type?.name || egg.eggType}** — ${type?.rarity || egg.rarity} · ${side === 'evil' ? '🩸 Onslaught' : '🌌 Dragonflight'}`;
+            return `${type?.emoji || '🥚'} **${type?.name || egg.eggType}** — ${type?.rarity || egg.rarity} · ${side === 'evil' ? '🩸 Dark side' : '🌌 Light side'}`;
         });
         embed.addFields({
             name: formatFieldName(userId, '🥚 Crate contents', '🥚 Crate contents'),
-            value: [lines.join('\n'), '', '_Incubate them from /profile, **Eggs** panel — they hatch into dragons or beasts in 24–48h._'].join('\n').slice(0, 1024),
+            value: [lines.join('\n'), '', '_Incubate them from /profile, **Eggs** panel — each egg hatches a dragon in 24–48h._'].join('\n').slice(0, 1024),
             inline: false
         });
     }

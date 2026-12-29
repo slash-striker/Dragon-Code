@@ -1,6 +1,6 @@
 const { SlashCommandBuilder } = require('discord.js');
 const hs = require('../systems/highscores/highscoreManager');
-const { NEON, neonEmbed } = require('../systems/games/neonUI');
+const { NEON, neonEmbed } = require('../systems/ui/style.js');
 const { isAdminUser, hideFromMembers } = require('../systems/admin/adminVisibility');
 
 /*

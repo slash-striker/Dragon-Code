@@ -144,7 +144,7 @@ function buildMain(ownerId, displayName) {
             },
             {
                 name: '⚔️ Rivalry',
-                value: `🌌 **Dragonflight** ${standings.good} · 🩸 **Onslaught** ${standings.evil} — season **${standings.season}**`,
+                value: `🌌 **Light side** ${standings.good} · 🩸 **Dark side** ${standings.evil} — season **${standings.season}**`,
                 inline: false
             }
         )
@@ -210,7 +210,7 @@ function buildDragons(ownerId, displayName, selectedId = null) {
             {
                 name: `${species?.emoji || '🐉'} ${selected.name}`,
                 value: [
-                    `**Side:** ${selected.side === 'evil' ? '🩸 Onslaught beast' : '🌌 Dragonflight dragon'} · **Rarity:** ${style(selected.rarity).emoji} ${style(selected.rarity).label}`,
+                    `**Type:** ${selected.side === 'evil' ? '🩸 Dark side' : '🌌 Light side'} · **Rarity:** ${style(selected.rarity).emoji} ${style(selected.rarity).label}`,
                     `**Level:** ${progress.level}${progress.maxed ? ' (MAX)' : ` · XP ${progress.xp}/${progress.needed}`}`,
                     `**Traits:** ${traitLine(selected)}`,
                     `**Stats:** ⚔️ ${selected.power} · 💨 ${selected.speed} · 🛡️ ${selected.stamina}`,
@@ -239,7 +239,7 @@ function buildDragons(ownerId, displayName, selectedId = null) {
             .setPlaceholder('Select a pet to inspect or manage')
             .addOptions(dragons.slice(0, 25).map(dragon => ({
                 label: `${dragon.name} — Lv ${dragon.level}`.slice(0, 100),
-                description: `${dragon.side === 'evil' ? 'Onslaught' : 'Dragonflight'} · ${traitLine(dragon).replace(/[*_]/g, '')}`.slice(0, 100),
+                description: `${dragon.side === 'evil' ? 'Dark side' : 'Light side'} · ${traitLine(dragon).replace(/[*_]/g, '')}`.slice(0, 100),
                 value: String(dragon.dragonId),
                 default: String(dragon.dragonId) === String(selected.dragonId)
             })))
@@ -596,7 +596,7 @@ function buildRace(ownerId) {
                 .setPlaceholder('Enter one of your dragons')
                 .addOptions(enterable.slice(0, 25).map(dragon => ({
                     label: `${dragon.name} — Lv ${dragon.level}`.slice(0, 100),
-                    description: `${dragon.side === 'evil' ? 'Onslaught' : 'Dragonflight'} · ${dragon.power} pow / ${dragon.speed} spd`.slice(0, 100),
+                    description: `${dragon.side === 'evil' ? 'Dark side' : 'Light side'} · ${dragon.power} pow / ${dragon.speed} spd`.slice(0, 100),
                     value: String(dragon.dragonId)
                 })))
         ));
@@ -696,12 +696,12 @@ function buildRivalry(ownerId) {
 
     const embed = new EmbedBuilder()
         .setColor(0xff2d6f)
-        .setTitle('⚔️ DRAGONFLIGHT vs ONSLAUGHT')
+        .setTitle('⚔️ LIGHT SIDE vs DARK SIDE')
         .setDescription([
             `Season **${standings.season}**`,
             '',
             `${bar(goodPct, 20)}`,
-            `🌌 **Dragonflight** ${standings.good} keepers · 🩸 **Onslaught** ${standings.evil} keepers`,
+            `🌌 **Light side** ${standings.good} keepers · 🩸 **Dark side** ${standings.evil} keepers`,
             `🥚 Eggs found: **${standings.eggs}** · 🐣 Hatched: **${standings.hatched}** · 🏁 Races won: **${standings.races}**`,
             '',
             '**🐉 STRONGEST PETS IN THE GRID**',
@@ -1208,7 +1208,7 @@ async function runHatchSequence(interaction, ownerId, displayName, eggId) {
             files: attachment ? [attachment] : [],
             attachments: []
         }).catch(() => {});
-        await delay(index >= frames.length - 2 ? 420 : 560);
+        await delay(index >= frames.length - 2 ? 380 : 460);
     }
 
     // Now actually hatch it.
@@ -1222,7 +1222,7 @@ async function runHatchSequence(interaction, ownerId, displayName, eggId) {
     const dragon = result.dragon;
     const species = result.species;
     /*
-     * The reveal must describe the DRAGON, not the egg: a Knightfury egg can
+     * The reveal must describe the DRAGON, not the egg: a Light Apex Egg can
      * hatch a Storm Herald, and the old copy printed the egg's rarity over it.
      */
     const speciesStyle = style(species.rarity);
@@ -1242,11 +1242,11 @@ async function runHatchSequence(interaction, ownerId, displayName, eggId) {
     });
 
     const apexLine = species.id === 'knightfury'
-        ? '\n\n🌌 **KNIGHTFURY.** The apex of the Dragonflight answers to you now. The whole grid felt that.'
+        ? '\n\n🌌 **NIGHTFURY.** The apex dragon of the Light side answers to you now. The whole grid felt that.'
         : species.id === 'bloodmaw'
-            ? '\n\n🩸 **BLOODMAW.** The apex beast of the Onslaught has chosen you. God help the grid.'
+            ? '\n\n🩸 **BLOODMAW.** The apex dragon of the Dark side has chosen you. God help the grid.'
             : species.rarity === 'legendary'
-                ? '\n\n✨ A **legendary** bloodline just hatched. That is genuinely rare.'
+                ? '\n\n✨ A **legendary** dragon just hatched. That is genuinely rare.'
                 : '';
 
     const badgeLine = questEvent?.badges?.length
@@ -1259,7 +1259,7 @@ async function runHatchSequence(interaction, ownerId, displayName, eggId) {
         .setDescription([
             `**${dragon.name}** broke out of the ${type?.name || 'egg'}.`,
             '',
-            `**Side:** ${species.side === 'evil' ? '🩸 Onslaught beast' : '🌌 Dragonflight dragon'}`,
+            `**Type:** ${species.side === 'evil' ? '🩸 Dark side' : '🌌 Light side'}`,
             `**Rarity:** ${speciesStyle.emoji} ${speciesStyle.label}`,
             `**Traits:** ${[first, second].filter(Boolean).map(trait => `${trait.emoji} ${trait.name}`).join(' · ') || 'none'}`,
             `**Stats:** ⚔️ ${dragon.power} · 💨 ${dragon.speed} · 🛡️ ${dragon.stamina}`,

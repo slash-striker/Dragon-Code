@@ -3,6 +3,7 @@ const {
 } = require('discord.js');
 const db = require('../database');
 const quoteLogger = require('../systems/games/quoteLogger');
+const { logEvent } = require('../systems/discord/eventLog');
 const { isUserAsleep } = require('../systems/util/sleepSchedule');
 
 const OWNER_USER_ID = '1466461677783351447';
@@ -912,8 +913,10 @@ module.exports = {
                     return;
                 }
             } else if (message.author.id !== OWNER_USER_ID && !replyToOwner && ownerWantsSummon) {
-                console.log(
-                    '[slash-ping] muted via /toggle-ping — suppressed a trigger in #' + (message.channel?.name ?? message.channelId)
+                await logEvent(
+                    message,
+                    '[slash-ping] muted via /toggle-ping — suppressed a trigger in #' + (message.channel?.name ?? message.channelId),
+                    { title: '🔇 SLASH PING MUTED' }
                 );
             }
 
@@ -940,12 +943,14 @@ module.exports = {
                     }).catch(() => {});
                 }
             } else if (message.author.id !== LIGHT_USER_ID && !replyToLight && lightWantsSummon) {
-                console.log(
-                    '[light-ping] muted — suppressed a trigger in #' + (message.channel?.name ?? message.channelId)
+                await logEvent(
+                    message,
+                    '[light-ping] muted — suppressed a trigger in #' + (message.channel?.name ?? message.channelId),
+                    { title: '🔇 LIGHT PING MUTED' }
                 );
             }
         } catch (error) {
-            console.error('mentionWatcher error:', error);
+            await logEvent(message, `mentionWatcher error: ${error?.stack || error}`, { level: 'error', title: '⚠️ MENTION WATCHER' });
         }
     },
 };

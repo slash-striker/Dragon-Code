@@ -1,4 +1,5 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } = require('discord.js');
+const { isHomeGuildInteraction } = require('../systems/discord/commandChannel');
 
 const ALLOWED_CHANNEL = '1504562791967756448';
 
@@ -38,7 +39,7 @@ const COMMAND_CATEGORIES = {
         color: 0xff6b9d,
         commands: [
             { name: '/blackjack', desc: 'Play blackjack against the dealer: Only in Blackjack Thread in Party Games channel' },
-            { name: '/games', desc: 'Every minigame in one slot — pick 5dice, hangman, highlow, lightsout, mastermind, matchpairs, rps, or tictactoe' },
+            { name: '/games', desc: 'Every minigame in one slot — pick 5 Dice, Hangman, High/Low, Lights Out, Mastermind, Match Pairs, RPS or Tic-Tac-Toe' },
             { name: '/uno-play', desc: 'Open an UNO table — wilds, +2/+4, Normal/Stack/Spicy rules (UNO channel only)' },
             { name: '/play-cards', desc: 'Play Golf — 2-4 players, four hidden cards each, swap or knock, lowest hand wins' },
             { name: '/scratchcard', desc: 'Buy and scratch cards for prizes' },
@@ -85,6 +86,7 @@ const COMMAND_CATEGORIES = {
             { name: '/invest', desc: 'Contrarian market rounds: bet long or short, minority side wins bigger' },
             { name: '/exchange', desc: 'Exchange currencies' },
             { name: '/birthday', desc: 'Check a registered birthday or set your own (pick action)' },
+            { name: '/help', desc: 'Open the help hub with buttons and a short guided tour' },
             { name: '/swear', desc: 'Swear jar: leaderboard, check, or add/remove counts (admin/mod)' },
         ]
     },
@@ -165,7 +167,7 @@ module.exports = {
 
     async execute(interaction) {
         // View subcommand - interactive view for the user
-        if (interaction.channelId !== ALLOWED_CHANNEL) {
+        if (isHomeGuildInteraction(interaction) && interaction.channelId !== ALLOWED_CHANNEL) {
             return interaction.reply({
                 content: `❌ You can only use this in <#${ALLOWED_CHANNEL}>.` });
         }

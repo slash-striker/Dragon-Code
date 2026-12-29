@@ -1,7 +1,28 @@
+const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const Database = require('better-sqlite3');
 const { createResilientDatabase } = require('./systems/util/resilientDatabase');
-const DB_PATH = path.join(__dirname, 'economy.db');
+
+/*
+ * The live database is economy.db next to this file. Under the Node test
+ * runner (or DRAGON_DB_PATH) the bot uses a throwaway file in the system temp
+ * folder instead, so a test run can never open or change real player data.
+ */
+const IN_TEST_RUNNER = Boolean(process.env.NODE_TEST_CONTEXT) || process.env.NODE_ENV === 'test';
+let DB_PATH = process.env.DRAGON_DB_PATH || '';
+if (!DB_PATH) {
+    if (IN_TEST_RUNNER) {
+        DB_PATH = path.join(os.tmpdir(), `dragon-code-test-${process.pid}-${Date.now()}.db`);
+        process.on('exit', () => {
+            for (const suffix of ['', '-wal', '-shm', '-journal']) {
+                try { fs.rmSync(DB_PATH + suffix, { force: true }); } catch { /* best effort */ }
+            }
+        });
+    } else {
+        DB_PATH = path.join(__dirname, 'economy.db');
+    }
+}
 const db = new Database(DB_PATH);
 
 /* =========================
@@ -78,6 +99,7 @@ const userMigrationColumns = {
     ,timezone: 'INTEGER DEFAULT 0'
     ,wakeTime: 'TEXT'
     ,sleepTime: 'TEXT'
+    ,autoOpenBoxes: 'INTEGER DEFAULT 0'
 };
 
 for (const [name, definition] of Object.entries(userMigrationColumns)) {
@@ -762,7 +784,7 @@ for (const [table, column, definition] of [
    =========================
  * The flagship system. An egg is found (mine/fish/heist/shop/event), placed
  * in an incubator for 24-48h, then hatched into a dragon or beast pet.
- * `side` drives the good-side (Dragonflight) vs bad-side (Onslaught) rivalry.
+ * `side` is the dragon TYPE: 'good' = Light side, 'evil' = Dark side.
  */
 db.exec(`
 CREATE TABLE IF NOT EXISTS dragon_eggs (
@@ -992,6 +1014,7 @@ CREATE TABLE IF NOT EXISTS trades (
     giveItems TEXT NOT NULL DEFAULT '[]',
     giveCredits INTEGER NOT NULL DEFAULT 0,
     giveAccount TEXT NOT NULL DEFAULT 'wallet',
+    partnerGiveAccount TEXT NOT NULL DEFAULT 'wallet',
     receiveItems TEXT NOT NULL DEFAULT '[]',
     receiveCredits INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'open',
@@ -1107,7 +1130,9 @@ CREATE TABLE IF NOT EXISTS credit_capsules (
     spawnedAt INTEGER NOT NULL,
     endsAt INTEGER NOT NULL,
     claimedBy TEXT,
-    claimedAt INTEGER
+    claimedAt INTEGER,
+    claimNoticeIds TEXT,
+    claimDeleteAt INTEGER
 );
 
 /* Global rarity tally for the server-wide dragon/beast rivalry meter. */
@@ -1234,19 +1259,150 @@ CREATE TABLE IF NOT EXISTS work_sessions (
 CREATE INDEX IF NOT EXISTS idx_work_sessions_user ON work_sessions(userId, status);
 `);
 
+/* =========================
+   MODULE TABLES — baseline schema
+   These tables used to be created lazily the first time a module ran, which
+   meant a brand-new database (or a fresh test database) was missing them
+   until that feature was touched. They are all idempotent CREATE IF NOT
+   EXISTS statements, so existing economy.db files are unchanged.
+========================= */
+db.exec(`
+CREATE TABLE IF NOT EXISTS command_cooldowns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    userId TEXT NOT NULL,
+    command TEXT NOT NULL,
+    expiresAt INTEGER NOT NULL,
+    UNIQUE(userId, command)
+);
+CREATE INDEX IF NOT EXISTS idx_cooldowns_user ON command_cooldowns(userId);
+CREATE INDEX IF NOT EXISTS idx_cooldowns_command ON command_cooldowns(command);
+
+CREATE TABLE IF NOT EXISTS cooldown_settings (
+    command TEXT PRIMARY KEY,
+    durationMs INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    userId TEXT NOT NULL,
+    type TEXT NOT NULL,
+    amount INTEGER NOT NULL,
+    description TEXT,
+    timestamp INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_transactions_user ON transactions(userId);
+CREATE INDEX IF NOT EXISTS idx_transactions_timestamp ON transactions(timestamp);
+
+CREATE TABLE IF NOT EXISTS swear_jar (
+    userId TEXT PRIMARY KEY,
+    count INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS slashdragon_bank (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    nextAllowanceAt TEXT NOT NULL,
+    lastAction TEXT
+);
+
+CREATE TABLE IF NOT EXISTS counting_state (
+    channelId TEXT PRIMARY KEY,
+    currentCount INTEGER NOT NULL DEFAULT 0,
+    lastUserId TEXT,
+    lastMessageId TEXT,
+    bestCount INTEGER NOT NULL DEFAULT 0,
+    updatedAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS counting_scores (
+    channelId TEXT NOT NULL,
+    userId TEXT NOT NULL,
+    validCounts INTEGER NOT NULL DEFAULT 0,
+    bestStreak INTEGER NOT NULL DEFAULT 0,
+    currentStreak INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(channelId, userId)
+);
+CREATE TABLE IF NOT EXISTS counting_violations (
+    channelId TEXT NOT NULL,
+    userId TEXT NOT NULL,
+    consecutiveInvalid INTEGER NOT NULL DEFAULT 0,
+    lastInvalidAt TEXT,
+    PRIMARY KEY(channelId, userId)
+);
+CREATE TABLE IF NOT EXISTS counting_counts (
+    channelId TEXT NOT NULL,
+    messageId TEXT PRIMARY KEY,
+    userId TEXT NOT NULL,
+    count INTEGER NOT NULL,
+    countedAt TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS guild_config (
+    guildId TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    setting TEXT NOT NULL,
+    value TEXT NOT NULL,
+    updatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (guildId, scope, setting)
+);
+CREATE TABLE IF NOT EXISTS guild_command_channels (
+    guildId TEXT NOT NULL,
+    commandName TEXT NOT NULL,
+    channelId TEXT NOT NULL,
+    updatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (guildId, commandName)
+);
+
+CREATE TABLE IF NOT EXISTS ping_cooldowns (
+    commandName TEXT NOT NULL,
+    userId      TEXT NOT NULL,
+    lastUsedAt  INTEGER NOT NULL,
+    PRIMARY KEY (commandName, userId)
+);
+
+CREATE TABLE IF NOT EXISTS ping_rate_limit (
+    userId   TEXT NOT NULL,
+    target   TEXT NOT NULL,
+    pingedAt INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ping_lockouts (
+    userId      TEXT PRIMARY KEY,
+    lockedUntil INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ping_rate_user ON ping_rate_limit(userId, target);
+
+CREATE TABLE IF NOT EXISTS market_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    currentEvent TEXT,
+    eventStartTime TEXT,
+    eventMultiplier REAL DEFAULT 1.0,
+    lastUpdate TEXT
+);
+
+CREATE TABLE IF NOT EXISTS galaxy_profile (
+    userId TEXT PRIMARY KEY,
+    currentGalaxy TEXT NOT NULL DEFAULT 'andromeda',
+    unlockedGalaxies TEXT NOT NULL DEFAULT '["andromeda"]',
+    rebirths INTEGER NOT NULL DEFAULT 0,
+    totalRebirths INTEGER NOT NULL DEFAULT 0,
+    lastRebirthAt TEXT,
+    updatedAt TEXT
+);
+
+CREATE TABLE IF NOT EXISTS mining_drone_fleet (
+    droneId INTEGER PRIMARY KEY AUTOINCREMENT,
+    userId TEXT NOT NULL,
+    tier INTEGER NOT NULL DEFAULT 1,
+    assignedLocation TEXT,
+    lastCollectedAt TEXT,
+    totalOreCollected INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_drone_fleet_user ON mining_drone_fleet(userId);
+`);
+
 /*
  * Export a self-healing wrapper: if economy.db is moved or replaced under the
  * open handle (backup restore, panel upload, host move), SQLite throws
  * SQLITE_READONLY_DBMOVED on every write until the file is reopened. The
- * wrapper only reconnects to a file with the full schema this boot created.
+ * wrapper reopens the file and retries the call once.
  */
-const requiredSchema = {};
-const schemaTables = db.prepare(
-    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
-).all();
-for (const { name } of schemaTables) {
-    requiredSchema[name] = db.prepare(`PRAGMA table_info("${name.replace(/"/g, '""')}")`).all()
-        .map(column => column.name);
-}
-module.exports = createResilientDatabase(Database, DB_PATH, { connection: db, requiredSchema });
+module.exports = createResilientDatabase(Database, DB_PATH, { connection: db });
 

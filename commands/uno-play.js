@@ -8,8 +8,8 @@ const {
     StringSelectMenuBuilder
 } = require('discord.js');
 const uno = require('../systems/games/uno');
-const neonUI = require('../systems/games/neonUI');
-const { isHighTech } = require('../systems/economy/uiStyleHelper');
+const neonUI = require('../systems/ui/style.js');
+const { isHighTech } = require('../systems/ui/style.js');
 const { renderTable, cardLabel, COLOR_EMOJI } = require('../systems/games/unoRender');
 
 const UNO_CHANNEL_ID = '1560441728664731709';

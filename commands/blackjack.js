@@ -2,8 +2,8 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } = require('discord.js');
 const casino = require('../systems/casino/casinoManager');
 const { makeDeck, shuffle, blackjackValue, isBlackjack } = require('../systems/casino/cards');
-const { casinoTable } = require('../systems/casino/tableRenderer');
-const { getColor, formatButtonLabel, isHighTech } = require('../systems/economy/uiStyleHelper');
+const { casinoTable } = require('../systems/ui/style.js');
+const { getColor, formatButtonLabel, isHighTech } = require('../systems/ui/style.js');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const ruleText = 'Also: 99% of players quit before they hit big……………..';
