@@ -24,7 +24,7 @@ const SLASHLING_ROLE = '1504377329521262653';
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('staff')
-    .setDescription('[STAFF ONLY] Broadcast encrypted staff signal (once per 30 min)')
+    .setDescription('[Important] Broadcast encrypted staff signal (once per 30 min)')
     .addStringOption(option =>
       option
         .setName('reason')
