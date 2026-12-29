@@ -90,7 +90,7 @@ module.exports = {
             .setRequired(false))
         .addIntegerOption(option => option
             .setName('amount')
-            .setDescription('Number of swear counts to add or remove (admin)')
+            .setDescription('Number of swear counts to add or remove (admin/mod)')
             .setMinValue(1)
             .setMaxValue(MAX_ADJUSTMENT)
             .setRequired(false)),
@@ -123,7 +123,7 @@ module.exports = {
         if (action === 'add' || action === 'remove') {
             if (!canManageSwears(interaction)) {
                 return interaction.reply({
-                    content: '❌ Only administrators can add or remove swear counts.',
+                    content: '❌ Only administrators and moderators can add or remove swear counts.',
                     ephemeral: true
                 });
             }

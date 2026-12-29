@@ -1,5 +1,5 @@
 {
-  "generatedAt": 1798557232005,
+  "generatedAt": 1798557850026,
   "commands": [
     {
       "file": "activities.js",
@@ -2415,7 +2415,7 @@
             "min_value": 1,
             "type": 4,
             "name": "amount",
-            "description": "Number of swear counts to add or remove (admin)",
+            "description": "Number of swear counts to add or remove (admin/mod)",
             "required": false
           }
         ],

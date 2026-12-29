@@ -20,6 +20,21 @@ function description(payload) {
 
 test('play-cards: the public table never shows a hand during memorization', () => {
     const game = gameWith([{ id: 'p1', name: 'One' }, { id: 'p2', name: 'Two' }]);
+    // Use fixed cards: both jokers share one label, so a random deal where
+    // one joker is on the discard and the other is in a hand is a false leak.
+    game.state.discard = [{ rank: '2', suit: '♣' }];
+    game.state.players[0].hand = [
+        { rank: 'A', suit: '♠' },
+        { rank: '3', suit: '♠' },
+        { rank: '4', suit: '♠' },
+        { rank: '5', suit: '♠' }
+    ];
+    game.state.players[1].hand = [
+        { rank: '6', suit: '♠' },
+        { rank: '8', suit: '♠' },
+        { rank: '9', suit: '♠' },
+        { rank: 'J', suit: '♠' }
+    ];
     const payload = playCards.publicPayload(game);
 
     assert.match(description(payload), /Memorize two/);
@@ -48,6 +63,20 @@ test('play-cards: a deck draw is shown only in the private turn panel', () => {
     golf.beginPlay(game.state);
     game.state.turnIndex = 0;
 
+    // Use fixed cards so the random deal cannot already put 7♥ on the table.
+    game.state.discard = [{ rank: '2', suit: '♣' }];
+    game.state.players[0].hand = [
+        { rank: 'A', suit: '♠' },
+        { rank: '3', suit: '♠' },
+        { rank: '4', suit: '♠' },
+        { rank: '5', suit: '♠' }
+    ];
+    game.state.players[1].hand = [
+        { rank: '6', suit: '♠' },
+        { rank: '8', suit: '♠' },
+        { rank: '9', suit: '♠' },
+        { rank: 'J', suit: '♠' }
+    ];
     const drawn = { rank: '7', suit: '♥' };
     game.state.deck = [drawn];
     golf.drawFromDeck(game.state, 'p1');
