@@ -105,14 +105,14 @@ module.exports = {
         .setDescription('[ADMIN ONLY] Manage bot economy and mining systems')
         .addSubcommand(sub => sub
             .setName('mining-reset')
-            .setDescription('Reset a user mining profile and ore inventory')
+            .setDescription('[ADMIN ONLY] Reset a user mining profile and ore inventory')
             .addUserOption(option => option
                 .setName('user')
                 .setDescription('User to reset')
                 .setRequired(true)))
         .addSubcommand(sub => sub
             .setName('mining-grant')
-            .setDescription('Grant mined ore to a user')
+            .setDescription('[ADMIN ONLY] Grant mined ore to a user')
             .addUserOption(option => option
                 .setName('user')
                 .setDescription('Recipient')
@@ -128,7 +128,7 @@ module.exports = {
                 .setRequired(true)))
         .addSubcommand(sub => sub
             .setName('set-balance')
-            .setDescription('Set a user wallet or bank balance')
+            .setDescription('[ADMIN ONLY] Set a user wallet or bank balance')
             .addUserOption(option => option
                 .setName('user')
                 .setDescription('User to update')
@@ -148,7 +148,7 @@ module.exports = {
                 .setRequired(true)))
         .addSubcommand(sub => sub
                 .setName('item-give')
-                .setDescription('Give an item to a user and log the grant')
+                .setDescription('[ADMIN ONLY] Give an item to a user and log the grant')
                 .addUserOption(option => option.setName('user').setDescription('Recipient').setRequired(true))
                 .addIntegerOption(option => option.setName('quantity').setDescription('Quantity').setMinValue(1).setRequired(true))),
 
