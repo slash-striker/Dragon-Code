@@ -71,7 +71,7 @@ module.exports = {
     buildAdjustEmbed,
     data: new SlashCommandBuilder()
         .setName('swear')
-        .setDescription('Swear jar: view the leaderboard or add/remove swear counts')
+        .setDescription('[STAFF ONLY] Swear jar: view the leaderboard or add/remove swear counts')
         .addStringOption(option => option
             .setName('action')
             .setDescription('What to do')
@@ -88,7 +88,7 @@ module.exports = {
             .setRequired(false))
         .addIntegerOption(option => option
             .setName('amount')
-            .setDescription('Number of swear counts to add or remove (admin/mod)')
+            .setDescription('Number of swear counts to add or remove (admin)')
             .setMinValue(1)
             .setMaxValue(MAX_ADJUSTMENT)
             .setRequired(false)),
@@ -121,7 +121,7 @@ module.exports = {
         if (action === 'add' || action === 'remove') {
             if (!canManageSwears(interaction)) {
                 return interaction.reply({
-                    content: '❌ Only administrators and moderators can add or remove swear counts.',
+                    content: '❌ Only administrators can add or remove swear counts.',
                     ephemeral: true
                 });
             }
