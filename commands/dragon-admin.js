@@ -147,7 +147,7 @@ module.exports = {
     DRAGON_ADMIN_ACTIONS,
     data: hideFromMembers(new SlashCommandBuilder())
         .setName('dragon-admin')
-        .setDescription('[ADMIN] Choose a clear action, then fill only the options that action needs')
+        .setDescription('[ADMIN ONLY] Choose a clear action, then fill only the options that action needs')
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
         .addStringOption(o => o.setName('action').setDescription('Choose the exact task; start and settle are separate').setRequired(true).setAutocomplete(true))
         .addUserOption(o => o.setName('target').setDescription('Player to give something to or inspect'))
